@@ -1,0 +1,194 @@
+// ============================================================================
+//  TILGJENGELIGHET (brukerbestilling 2026-12-03), i emulatoren
+// ----------------------------------------------------------------------------
+//  Verktøyet axe går gjennom sidene og vinduene slik de vises, og finner brudd
+//  på WCAG 2.1 nivå A og AA: knapper uten navn, for svak kontrast, skjemafelt
+//  uten etikett, bilder uten alternativ tekst og liknende. Det finner bare en
+//  del av problemene; resten må prøves med tastatur og skjermleser.
+//
+//  STEG 1, DIAGNOSE: testene slår ikke ut. Funnene skrives til
+//  test-results/tilgjengelighet.json (eller TILGJENGELIGHET_RAPPORT) og legges
+//  ved hver test. Når det læreren vil rette er rettet, blir testen streng
+//  (steg 3 i planen): da feiler den på nye alvorlige brudd.
+//
+//  Et vindu sjekkes for seg (include), så det som ligger bak, telles bare én
+//  gang, på forsiden. Fargene sjekkes bare for kontrast: appen bytter
+//  aksentfarge hver dag (js/farge.js), og ?farge= viser en bestemt.
+// ============================================================================
+import { test, expect } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
+import { writeFileSync, mkdirSync } from "node:fs";
+import { dirname } from "node:path";
+import { såFrø, rydd } from "./frø.mjs";
+import { forbered, apne, loggInnSomLaerer } from "./hjelp.mjs";
+
+const NIVAA = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"];
+const FARGER = ["rod", "gronn", "petrol", "kobolt", "fiolett", "plomme"];
+const RAPPORT = process.env.TILGJENGELIGHET_RAPPORT || "test-results/tilgjengelighet.json";
+
+const funn = [];
+
+// Innholdet tones inn: kontrasten måles først når animasjonene er ferdige.
+// Animasjoner som går i det uendelige (lasteindikatorer) teller ikke.
+async function stille(page) {
+  await page.waitForFunction(() => document.getAnimations().every((a) => {
+    const t = a.effect?.getComputedTiming?.();
+    return a.playState !== "running" || !t || t.iterations === Infinity;
+  }), null, { timeout: 8000 }).catch(() => {});
+  await page.waitForTimeout(300);
+}
+
+async function sjekk(page, testInfo, navn, { inkluder = null, regler = null } = {}) {
+  await stille(page);
+  let axe = new AxeBuilder({ page });
+  axe = regler ? axe.withRules(regler) : axe.withTags(NIVAA);
+  if (inkluder) axe = axe.include(inkluder);
+  const r = await axe.analyze();
+  const brudd = r.violations.map((v) => ({
+    regel: v.id,
+    alvor: v.impact,
+    hjelp: v.help,
+    lenke: v.helpUrl,
+    noder: v.nodes.map((n) => ({
+      hvor: n.target.join(" "),
+      html: n.html.slice(0, 300),
+      hvorfor: n.failureSummary,
+    })),
+  }));
+  const vurderes = r.incomplete.map((v) => ({ regel: v.id, hjelp: v.help, antall: v.nodes.length }));
+  const post = { side: navn, adresse: page.url(), brudd, vurderes };
+  funn.push(post);
+  await testInfo.attach(`tilgjengelighet-${navn}.json`, {
+    body: JSON.stringify(post, null, 2), contentType: "application/json",
+  });
+  const n = brudd.reduce((s, b) => s + b.noder.length, 0);
+  console.log(`[tilgjengelighet] ${navn}: ${brudd.length} regler brutt, ${n} steder`);
+  return post;
+}
+
+test.beforeAll(async () => { await såFrø(); });
+test.afterAll(async () => {
+  mkdirSync(dirname(RAPPORT), { recursive: true });
+  writeFileSync(RAPPORT, JSON.stringify(funn, null, 2));
+  await rydd();
+});
+
+test("klassekodesperren", async ({ page }, testInfo) => {
+  await page.addInitScript(() => {
+    try { localStorage.removeItem("pensum-klasse"); sessionStorage.setItem("pensum-emulator", "1"); } catch (e) { /* alltid tilgjengelig her */ }
+  });
+  await apne(page, "/index.html");
+  const sperre = page.locator("#pass-gate");
+  await sperre.waitFor({ state: "visible", timeout: 8000 }).catch(() => {});
+  test.skip(!(await sperre.isVisible()), "sperren vises ikke i emulatoren");
+  await sjekk(page, testInfo, "klassekodesperren");
+});
+
+test("forsiden", async ({ page }, testInfo) => {
+  await forbered(page);
+  await apne(page, "/index.html");
+  await expect(page.locator("#dagens-artist .dagens-navn")).toBeVisible();
+  await sjekk(page, testInfo, "forsiden");
+});
+
+test("forsiden på mobil", async ({ page }, testInfo) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await forbered(page);
+  await apne(page, "/index.html");
+  await expect(page.locator("#dagens-artist .dagens-navn")).toBeVisible();
+  await sjekk(page, testInfo, "forsiden-mobil");
+});
+
+test("artistlista", async ({ page }, testInfo) => {
+  await forbered(page);
+  await apne(page, "/index.html");
+  await expect(page.locator("#dagens-artist .dagens-navn")).toBeVisible();
+  await page.locator("#btn-artister").click();
+  await expect(page.locator("#modal-artister")).toHaveClass(/open/);
+  await sjekk(page, testInfo, "artistlista", { inkluder: "#modal-artister" });
+});
+
+test("artistkortet", async ({ page }, testInfo) => {
+  await forbered(page);
+  await apne(page, "/index.html?vis=artist:muddy");
+  await expect(page.locator("#detail-name")).toHaveText("Muddy Waters");
+  await sjekk(page, testInfo, "artistkortet", { inkluder: "#modal-detail" });
+});
+
+test("sjangerkortet", async ({ page }, testInfo) => {
+  await forbered(page);
+  await apne(page, "/index.html?vis=sjanger:Electric%20blues");
+  await expect(page.locator("#modal-sjanger")).toHaveClass(/open/);
+  await sjekk(page, testInfo, "sjangerkortet", { inkluder: "#modal-sjanger" });
+});
+
+test("tiåret", async ({ page }, testInfo) => {
+  await forbered(page);
+  await apne(page, "/index.html?vis=tiår:1950:society");
+  await expect(page.locator("#modal-decade-view")).toHaveClass(/open/);
+  await sjekk(page, testInfo, "tiaaret", { inkluder: "#modal-decade-view" });
+});
+
+test("tidslinja", async ({ page }, testInfo) => {
+  await forbered(page);
+  await apne(page, "/index.html?vis=tidslinje");
+  const vindu = page.locator(".modal-backdrop.open").last();
+  await expect(vindu).toBeVisible();
+  await page.waitForTimeout(1500);
+  const id = await vindu.getAttribute("id");
+  await sjekk(page, testInfo, "tidslinja", { inkluder: id ? `#${id}` : ".modal-backdrop.open" });
+});
+
+test("infovinduet", async ({ page }, testInfo) => {
+  await forbered(page);
+  await apne(page, "/index.html");
+  await expect(page.locator("#dagens-artist .dagens-navn")).toBeVisible();
+  await page.locator("[data-info]").first().click();
+  const vindu = page.locator(".modal-backdrop.open").last();
+  await expect(vindu).toBeVisible();
+  const id = await vindu.getAttribute("id");
+  await sjekk(page, testInfo, "infovinduet", { inkluder: id ? `#${id}` : ".modal-backdrop.open" });
+});
+
+test("forslagsskjemaet", async ({ page }, testInfo) => {
+  await forbered(page);
+  await apne(page, "/student.html");
+  await expect(page.locator("#artist-skjema")).toBeVisible();
+  await page.waitForTimeout(1500);
+  await sjekk(page, testInfo, "forslagsskjemaet");
+  // Kildesteget har flest felt.
+  await page.locator('#artist-skjema [data-steg-knapp="4"]').click();
+  await page.locator('#artist-skjema [data-legg-til="kilder"]').click();
+  await sjekk(page, testInfo, "forslagsskjemaet-kilder");
+});
+
+test("slektstreet", async ({ page }, testInfo) => {
+  await forbered(page);
+  await apne(page, "/tre.html");
+  await expect(page.locator("#gx-stage svg").first()).toBeVisible();
+  await sjekk(page, testInfo, "slektstreet");
+});
+
+test("utskriften", async ({ page }, testInfo) => {
+  await forbered(page);
+  await apne(page, "/utskrift.html");
+  await expect(page.locator("#hefte")).not.toContainText("Laster innholdet");
+  await sjekk(page, testInfo, "utskriften");
+});
+
+test("lærerens skrivebord", async ({ page }, testInfo) => {
+  await forbered(page, { rolle: "teacher" });
+  await loggInnSomLaerer(page);
+  await expect(page.locator("#desk-body")).not.toBeEmpty();
+  await page.waitForTimeout(1500);
+  await sjekk(page, testInfo, "laererens-skrivebord");
+});
+
+test("kontrasten i alle dagsfargene", async ({ page }, testInfo) => {
+  await forbered(page);
+  for (const farge of FARGER) {
+    await apne(page, `/index.html?farge=${farge}`);
+    await expect(page.locator("#dagens-artist .dagens-navn")).toBeVisible();
+    await sjekk(page, testInfo, `farge-${farge}`, { regler: ["color-contrast"] });
+  }
+});
