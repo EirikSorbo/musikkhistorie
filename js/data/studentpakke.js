@@ -20,7 +20,8 @@
 //  Skrivebordet (teacher-desk.js) sier «oppdatert» bare når pakken på
 //  serveren er nøyaktig det kildene gir.
 //
-//  Fase 1: ingen leser pakken ennå. Fra fase 2 gjør studentsidene det.
+//  Fra v7.54 (fase 2) leser studentsidene pakken (pakke-kilde.js og
+//  shared-data.js).
 // ============================================================================
 
 import { onAuthChange, lyttRaa, lyttStudentpakke, skrivStudentpakke } from "./store.js";

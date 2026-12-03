@@ -25,6 +25,7 @@ import {
   arrayUnion,
   arrayRemove,
   serverTimestamp,
+  Timestamp,
   writeBatch,
   query,
   where,
@@ -1083,6 +1084,10 @@ export function lyttRaa(samling, dokId, callback, onError) {
     docs: dokListe(s), fersk: ferskt(s), endret: s.docChanges().length > 0,
   }), onError);
 }
+
+// Tidsstemplene fra pakken (v7.54, pakke-kilde.js) gjenskapes som Firestores
+// egne, så de er av samme type som ved direkte lesing.
+export const lagTidsstempel = (seconds, nanoseconds) => new Timestamp(seconds, nanoseconds);
 
 // Pakken slik den ligger i config (manifestet og delene).
 export function lyttStudentpakke(callback, onError) {

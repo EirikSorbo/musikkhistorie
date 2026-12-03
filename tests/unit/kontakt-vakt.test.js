@@ -90,7 +90,10 @@ test("en lesefeil stopper vakten: feilbanneret forklarer den", (t) => {
 
 test("koblingen: alle sidene med de delte samlingene, og lytteren deler dokument med sjekkene", () => {
   const shared = lesJs("shared-data.js");
-  assert.match(shared, /startKontaktvakt\(\{\s*lytt: lyttServerkontakt,/);
+  // Kontakten meldes av kilden siden leser fra: pakken, eller sjekkene ved direkte lesing.
+  assert.match(shared, /startKontaktvakt\(\{\s*lytt: \(cb, onError\) => \{ meldKontakt = cb; kontaktFeil = onError; \},/);
+  assert.match(shared, /lyttServerkontakt\(\(k\) => meldKontakt\(k\), \(e\) => kontaktFeil\(e\)\);/);
+  assert.match(shared, /onKontakt: \(k\) => meldKontakt\(k\),/);
   const store = lesJs("store.js");
   assert.match(store, /export function lyttServerkontakt[\s\S]*?onSnapshot\(teacherChecksRef, \{ includeMetadataChanges: true \}/);
   assert.match(store, /!snap\.metadata\.fromCache/);

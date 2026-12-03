@@ -258,3 +258,50 @@ export function lesPakke(gjeldende, { lagTid = enkelTid } = {}) {
   for (const k of Object.keys(raa)) raa[k].sort(etterId);
   return { ok: true, raa, bygget: m.bygget || null };
 }
+
+// ---- Studentsidenes mottak (fase 2, v7.54) -------------------------------------
+
+// Hva pakken består av, som tekst: formatet, nødbryteren og sjekksummen per
+// del. Lytteren får også metadata-endringer, og sidene tegner bare på nytt
+// når denne endres.
+export function pakkeSignatur(gjeldende) {
+  const m = gjeldende?.manifest;
+  if (!m) return "";
+  const d = m.deler || {};
+  return `${m.format}|${m.aktiv !== false}|${Object.keys(d).sort().map((id) => `${id}:${d[id]?.sjekksum}`).join(",")}`;
+}
+
+// Kobles til lyttStudentpakke (pakke-kilde.js). En gyldig pakke gir
+// onData(raa) når den er endret, også fra cachen, så siden tegnes straks ved
+// gjenbesøk. En ugyldig pakke fra serveren (mangler, nødbryteren, feil format,
+// ødelagt del) eller en lesefeil gir onReserve(grunn) én gang, og deretter
+// ingenting: da leser siden samlingene direkte. En ugyldig pakke fra cachen
+// venter på svar fra serveren. onKontakt(fersk) går til kontaktvakten.
+export function lagPakkeMottak({ onData, onReserve, onKontakt = () => {}, lagTid = enkelTid }) {
+  let sist = null;
+  let ferdig = false;
+  const reserve = (grunn) => {
+    if (ferdig) return;
+    ferdig = true;
+    onReserve(grunn);
+  };
+  return {
+    snapshot({ docs, fersk }) {
+      if (ferdig) return;
+      onKontakt(!!fersk);
+      const g = gjeldendePakke(docs);
+      const sign = pakkeSignatur(g);
+      if (sign && sign === sist) return;
+      const r = lesPakke(g, { lagTid });
+      if (!r.ok) {
+        if (fersk) reserve(r.grunn);
+        return;
+      }
+      sist = sign;
+      onData(r.raa, { fersk: !!fersk, bygget: r.bygget });
+    },
+    feil() { reserve("feil"); },
+    stopp() { ferdig = true; },
+    get ferdig() { return ferdig; },
+  };
+}

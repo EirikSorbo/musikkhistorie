@@ -44,13 +44,19 @@ import {
   subscribePodcasts,
   subscribeTeacherChecks,
   lyttServerkontakt,
+  onAuthChange,
 } from "./store.js";
 import { startKontaktvakt } from "./kontakt-vakt.js";
+import { lyttPakken } from "./pakke-kilde.js";
+import {
+  artisterFraDok, sjangerbeskrivelserFraDok, koblingerFraDok, innovasjonerFraDok,
+  innholdFraDok, tiarFraDok, podkasterFraDok, sjekkerFraDok,
+} from "./dok-objekter.js";
 import { applyGenealogyDoc } from "../sjangre/genre-model.js";
 import { brukSynlighet } from "../felles/feature-flags.js";
 import { sjekketRegelAktiv, sjekkene, brukSjekker, settSjekketLaerer } from "../felles/sjekket.js";
 import { filtrerGenreDescs, filtrerEdgeDescs, filtrerTech, filtrerDecades, filtrerContent } from "./sjekket-filter.js";
-import { startStudentpakke } from "./studentpakke.js";
+import { startStudentpakke, erPakkeLaerer } from "./studentpakke.js";
 
 // Feltene hver side må ha i sin `state` for at de delte komponentene skal
 // virke. Spres inn i sidens eget state-objekt ved oppstart, så ingen side kan
@@ -105,10 +111,14 @@ export function subscribeSharedData(state, hooks = {}) {
   // den ingenting.
   startStudentpakke();
   // Varsel når appen ikke når databasen (v7.53, js/data/kontakt-vakt.js).
-  // Nettlesertestene korter ned ventetiden med __pensumKontaktVentMs.
+  // Kontakten meldes av kilden siden leser fra (v7.54): pakken eller, ved
+  // direkte lesing, sjekkene (lyttServerkontakt). Nettlesertestene korter ned
+  // ventetiden med __pensumKontaktVentMs.
+  let meldKontakt = () => {};
+  let kontaktFeil = () => {};
   if (typeof document !== "undefined") {
     startKontaktvakt({
-      lytt: lyttServerkontakt,
+      lytt: (cb, onError) => { meldKontakt = cb; kontaktFeil = onError; },
       harInnhold: () => state.contentLoaded && state.artistsLoaded,
       vent: Number(globalThis.__pensumKontaktVentMs) || undefined,
     });
@@ -128,56 +138,113 @@ export function subscribeSharedData(state, hooks = {}) {
     return state[navn];
   };
 
-  subscribeArtists((artists) => {
-    state.artists = artists;
-    state.artistsLoaded = true;
-    onArtists?.(artists);
-  });
+  // Mottakene: det samme for pakken og for direkte lesing. Hver kilde gir
+  // appens objekter (dok-objekter.js), og state får studentenes utgave.
+  const mottak = {
+    artists: (artists) => {
+      state.artists = artists;
+      state.artistsLoaded = true;
+      onArtists?.(artists);
+    },
+    genreDescs: (descs) => {
+      raa.genreDescs = descs;
+      state.genreDescsLoaded = true;
+      onGenreDescs?.(utled("genreDescs"));
+    },
+    edgeDescs: (map) => {
+      raa.edgeDescs = map;
+      state.edgeDescsLoaded = true;
+      onEdgeDescs?.(utled("edgeDescs"));
+    },
+    tech: (items) => {
+      // TILLATliste, ikke nektliste: studentene skal se aktive kort (eldre
+      // lærerkort mangler status-felt og teller som aktive). En nektliste mot
+      // «pending» ville lekket enhver NY status — «returnert» (v5.13) inkludert.
+      raa.techItems = keepPendingTech ? items : items.filter((t) => (t.status || "active") === "active");
+      state.techLoaded = true;
+      onTech?.(utled("techItems"));
+    },
+    content: (c) => {
+      // raa settes FØR brukSynlighet: den kan sende «pensum:synlighet», og da
+      // regner lytteren under ut alt på nytt fra raa.
+      raa.content = c || {};
+      state.contentLoaded = true;
+      // Sjangertreet bor i content/genealogy og kommer altså inn på DETTE
+      // snapshotet — ingen egen lytter, ingen ekstra lesinger. Modellen bygges
+      // FØR sidens hook kalles, så alt som tegnes i hooken ser ferskt vokabular.
+      applyGenealogyDoc(raa.content.genealogy);
+      // Bryterne for hva studentene ser (v6.10, U4): content/synlighet.
+      brukSynlighet(raa.content.synlighet);
+      onContent?.(utled("content"));
+    },
+    decades: (d) => {
+      raa.decadeDescs = d || {};
+      state.decadesLoaded = true;
+      onDecades?.(utled("decadeDescs"));
+    },
+    podcasts: (pods) => {
+      state.podcasts = pods || [];
+      state.podcastsLoaded = true;
+      onPodcasts?.(state.podcasts);
+    },
+  };
 
-  subscribeGenreDescs((descs) => {
-    raa.genreDescs = descs;
-    state.genreDescsLoaded = true;
-    onGenreDescs?.(utled("genreDescs"));
-  });
+  // Direkte lesing: hver samling for seg, som før v7.54. Lærersiden leser
+  // alltid slik, og studentsidene når pakken ikke kan brukes eller læreren
+  // logger inn. Byttet skjer én gang og varer til siden lastes på nytt.
+  let kilde = null;
+  let stoppPakke = null;
+  const direkte = () => {
+    if (kilde === "direkte") return;
+    kilde = "direkte";
+    stoppPakke?.();
+    stoppPakke = null;
+    subscribeArtists(mottak.artists);
+    subscribeGenreDescs(mottak.genreDescs);
+    subscribeEdgeDescs(mottak.edgeDescs);
+    subscribeTech(mottak.tech);
+    subscribeContent(mottak.content);
+    subscribeDecades(mottak.decades);
+    subscribePodcasts(mottak.podcasts);
+    // Sjekkene (v6.89). Lærersiden abonnerer selv (teacher.js) og trenger dem
+    // ikke her, siden regelen aldri gjelder der.
+    if (!laererside) subscribeTeacherChecks(brukSjekker);
+    lyttServerkontakt((k) => meldKontakt(k), (e) => kontaktFeil(e));
+  };
 
-  subscribeEdgeDescs((map) => {
-    raa.edgeDescs = map;
-    state.edgeDescsLoaded = true;
-    onEdgeDescs?.(utled("edgeDescs"));
-  });
+  // Samlepakken (v7.54, fase 2 i planen av 2026-11-17): studentsidene leser
+  // de rundt 15 dokumentene i config/studentpakke* i stedet for samlingene,
+  // altså rundt 15 lesinger i stedet for 700 til 900 ved en kald lasting.
+  // Dataene går gjennom de samme mottakene i samme form. Sjekkene og
+  // innholdet (sjangertreet, synligheten) først, artistene sist, så alt som
+  // tegnes ser ferskt vokabular. Læreren leser direkte: siden bytter når
+  // innloggingen viser at det er læreren (erPakkeLaerer, samme krav som
+  // reglene), så lærerens egne endringer synes med en gang.
+  const fraPakken = (r) => {
+    brukSjekker(sjekkerFraDok(r.teacherChecks[0]?.data ?? null));
+    mottak.content(innholdFraDok(r.content));
+    mottak.genreDescs(sjangerbeskrivelserFraDok(r.genreDescriptions));
+    mottak.edgeDescs(koblingerFraDok(r.edgeDescriptions));
+    mottak.tech(innovasjonerFraDok(r.tech));
+    mottak.decades(tiarFraDok(r.decades));
+    mottak.podcasts(podkasterFraDok(r.podcasts));
+    mottak.artists(artisterFraDok(r.artists));
+  };
 
-  subscribeTech((items) => {
-    // TILLATliste, ikke nektliste: studentene skal se aktive kort (eldre
-    // lærerkort mangler status-felt og teller som aktive). En nektliste mot
-    // «pending» ville lekket enhver NY status — «returnert» (v5.13) inkludert.
-    raa.techItems = keepPendingTech ? items : items.filter((t) => (t.status || "active") === "active");
-    state.techLoaded = true;
-    onTech?.(utled("techItems"));
-  });
-
-  subscribeContent((c) => {
-    // raa settes FØR brukSynlighet: den kan sende «pensum:synlighet», og da
-    // regner lytteren under ut alt på nytt fra raa.
-    raa.content = c || {};
-    state.contentLoaded = true;
-    // Sjangertreet bor i content/genealogy og kommer altså inn på DETTE
-    // snapshotet — ingen egen lytter, ingen ekstra lesinger. Modellen bygges
-    // FØR sidens hook kalles, så alt som tegnes i hooken ser ferskt vokabular.
-    applyGenealogyDoc(raa.content.genealogy);
-    // Bryterne for hva studentene ser (v6.10, U4): content/synlighet.
-    brukSynlighet(raa.content.synlighet);
-    onContent?.(utled("content"));
-  });
-
-  subscribeDecades((d) => {
-    raa.decadeDescs = d || {};
-    state.decadesLoaded = true;
-    onDecades?.(utled("decadeDescs"));
-  });
-
-  // Sjekkene (v6.89). Lærersiden abonnerer selv (teacher.js) og trenger dem
-  // ikke her, siden regelen aldri gjelder der.
-  if (!laererside) subscribeTeacherChecks(brukSjekker);
+  if (laererside) {
+    direkte();
+  } else {
+    kilde = "pakke";
+    stoppPakke = lyttPakken({
+      onData: fraPakken,
+      onReserve: (grunn) => {
+        if (grunn !== "mangler") console.warn(`Studentversjonen kan ikke brukes (${grunn}). Leser samlingene direkte.`);
+        direkte();
+      },
+      onKontakt: (k) => meldKontakt(k),
+    });
+    onAuthChange((u) => { if (erPakkeLaerer(u)) direkte(); });
+  }
 
   // Regelen slått av eller på, sjekkene endret, eller QA-bryteren i visningen:
   // studentenes utgave regnes ut på nytt og sidene tegner som etter et
@@ -199,10 +266,4 @@ export function subscribeSharedData(state, hooks = {}) {
       if (state.decadesLoaded) onDecades?.(utled("decadeDescs"));
     });
   }
-
-  subscribePodcasts((pods) => {
-    state.podcasts = pods || [];
-    state.podcastsLoaded = true;
-    onPodcasts?.(state.podcasts);
-  });
 }

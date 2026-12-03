@@ -14,7 +14,8 @@ import {
   PAKKE_KILDER, gjeldendePakke, lesPakke, stabilJson, botteFor, delDokId, delDok,
 } from "../../js/data/studentpakke-modell.js";
 
-test.beforeEach(async () => { await såFrø(); });
+// Uten ferdig pakke: her er det lærerens nettleser som bygger den.
+test.beforeEach(async () => { await såFrø({ pakke: false }); });
 test.afterAll(async () => { await rydd(); });
 
 async function ventPaa(samling, id, krav, tid = 15000) {

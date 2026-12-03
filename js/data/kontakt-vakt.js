@@ -8,11 +8,13 @@
 //  Last-vakten (js/load-guard.js) dekker bare at Firebase-SDK-en ikke laster,
 //  og feilbanneret (wireFirestoreErrorBanner) bare avslag fra databasen.
 //
-//  Vakten følger om serveren har bekreftet sjekkene (lyttServerkontakt i
-//  store.js). Har den ikke det etter VENT_MS, vises et varsel øverst, over
-//  vinduene, så det synes også når et kort står åpent. Det forsvinner av seg
-//  selv når kontakten er tilbake, og kommer igjen om den blir borte senere
-//  (Firestore går over til cachen etter rundt 10 sekunder uten svar).
+//  Vakten følger om serveren har svart for kilden siden leser fra: pakken
+//  (v7.54) eller, ved direkte lesing, sjekkene (lyttServerkontakt i store.js).
+//  shared-data.js kobler den til. Har serveren ikke svart etter VENT_MS, vises
+//  et varsel øverst, over vinduene, så det synes også når et kort står åpent.
+//  Det forsvinner av seg selv når kontakten er tilbake, og kommer igjen om den
+//  blir borte senere (Firestore går over til cachen etter rundt 10 sekunder
+//  uten svar).
 //
 //  Modulen importerer ikke datalaget: shared-data.js sender inn lytteren, så
 //  logikken kan testes i Node (tests/unit/kontakt-vakt.test.js).

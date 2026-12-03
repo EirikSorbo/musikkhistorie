@@ -10,6 +10,8 @@
 
 import { fetchArtists, addArtist, fetchArtist, resubmitArtist, subscribeContent } from "./data/store.js";
 import { loadArtists } from "./data/artist-cache.js";
+import { lyttPakken } from "./data/pakke-kilde.js";
+import { artisterFraDok, innholdFraDok } from "./data/dok-objekter.js";
 import { applyGenealogyDoc } from "./sjangre/genre-model.js";
 import { escapeHtml } from "./felles/util.js";
 import { pageFor } from "./felles/story-format.js";
@@ -161,21 +163,28 @@ async function startRetur(id) {
 //  Duplikatsjekken
 // ----------------------------------------------------------------------------
 
-// Artistlista hentes fra den delte localStorage-cachen forsiden fyller
-// (studenten kommer alltid hit via en lenke derfra), og kun ved direkte-besøk
-// med tom cache gjøres én engangs-henting. Feiler hentingen, står lista tom:
+// Artistlista kommer fra samlepakken (v7.54), som siden leser uansett. Før
+// den har landet, brukes den delte localStorage-cachen forsiden fyller
+// (studenten kommer som regel hit via en lenke derfra). Først når pakken ikke
+// kan brukes eller ikke kommer innen fem sekunder, og cachen er tom, gjøres
+// én engangs-henting av hele samlingen. Feiler hentingen, står lista tom:
 // duplikatsjekken er en myk advarsel, og et duplikat fanges uansett av
 // læreren i godkjenningskøen. Hentingen huskes, så et nytt «Neste» mens den
 // første fortsatt går, ikke henter lista en gang til.
 let artisterHentes = null;
+let pakkeArtisterKlar;
+const pakkeArtister = new Promise((r) => { pakkeArtisterKlar = r; });
 function ensureArtists() {
   if (state.artists.length) return Promise.resolve();
   state.artists = loadArtists();
   if (state.artists.length) return Promise.resolve();
-  artisterHentes ||= fetchArtists()
-    .then((liste) => { state.artists = liste; })
-    .catch((err) => console.warn("Kunne ikke hente artistlista til duplikatsjekk:", err?.message || err));
-  return artisterHentes;
+  return Promise.race([pakkeArtister, new Promise((r) => setTimeout(r, 5000))]).then(() => {
+    if (state.artists.length) return undefined;
+    artisterHentes ||= fetchArtists()
+      .then((liste) => { state.artists = liste; })
+      .catch((err) => console.warn("Kunne ikke hente artistlista til duplikatsjekk:", err?.message || err));
+    return artisterHentes;
+  });
 }
 
 // Case-insensitiv navnematch mot eksisterende (ikke-fjernede) forslag.
@@ -232,14 +241,29 @@ function init() {
 
   // Sjangertreet MÅ hentes: metasjanger-velgeren og sjangervalget i
   // lytteeksemplene kommer fra det, og fra v4.51 bor det i Firestore. Samme
-  // snapshot gir skriveveiledningen. Skjemaet bygger bare valgene på nytt;
+  // innhold gir skriveveiledningen. Skjemaet bygger bare valgene på nytt;
   // det studenten har skrevet, står.
-  subscribeContent((c) => {
+  const brukInnhold = (c) => {
     sisteInnhold = c || {};
     applyGenealogyDoc(c?.genealogy);
     skjema?.oppdaterVokabular();
     skjema?.visSkrivehjelp(pageFor("skriveveiledning", sisteInnhold)?.body);
     vokabKlarResolve();
+  };
+  // Fra samlepakken (v7.54, js/data/pakke-kilde.js): innholdet og
+  // artistlista til duplikatsjekken i rundt 15 lesinger. Kan pakken ikke
+  // brukes, leses innholdet direkte som før.
+  lyttPakken({
+    onData: (raa) => {
+      brukInnhold(innholdFraDok(raa.content));
+      state.artists = artisterFraDok(raa.artists);
+      pakkeArtisterKlar();
+    },
+    onReserve: (grunn) => {
+      if (grunn !== "mangler") console.warn(`Studentversjonen kan ikke brukes (${grunn}). Leser innholdet direkte.`);
+      subscribeContent(brukInnhold);
+      pakkeArtisterKlar();
+    },
   });
 }
 

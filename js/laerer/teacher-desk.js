@@ -408,10 +408,19 @@ function pakkeTekst(st) {
   }
 }
 
+// Fra v7.54 leser studentene pakken (fase 2). Nødbryteren (aktiv: false i
+// manifestet) settes i Firebase-konsollen og sender dem tilbake til samlingene.
+function pakkeForklaring(st) {
+  const hva = "En samlet kopi av innholdet, som gjør at appen bruker langt færre lesinger i databasen.";
+  return st.tilstand === "oppdatert" && st.aktiv === false
+    ? `${hva} Den er slått av, så studentene leser samlingene direkte.`
+    : `${hva} Studentene leser den i stedet for samlingene, og den bygges på nytt fra din nettleser når du endrer noe.`;
+}
+
 function studentpakkeHtml(st) {
   return `<div class="desk-pakke${st.tilstand === "feil" ? " desk-pakke-feil" : ""}" id="desk-pakke">
     <p><span class="desk-pakke-status">${escapeHtml(pakkeTekst(st))}</span>
-      <span class="muted">En samlet kopi av innholdet, som studentene etter hvert skal lese i stedet for samlingene, så appen bruker langt færre lesinger i databasen. Studentene bruker den ikke ennå.</span></p>
+      <span class="muted">${escapeHtml(pakkeForklaring(st))}</span></p>
     <button type="button" class="btn ghost small" data-pakke-bygg>Bygg på nytt</button>
   </div>`;
 }

@@ -8,10 +8,19 @@
 //
 //  lesDok og lesSamling leser rett fra emulatoren, forbi reglene, så testene
 //  kan sjekke hva appen faktisk skrev.
+//
+//  Samlepakken (v7.54): studentsidene leser studentversjonen i config. Etter
+//  såFrø og hver skrivDok i en kilde bygges den derfor med den samme rene
+//  funksjonen som lærerens nettleser bruker (byggPakke), så alle testene
+//  kjører mot pakken slik studentene gjør. såFrø({ pakke: false }) lar være,
+//  for testene av byggeren og av reserven.
 // ============================================================================
 import { readFileSync } from "node:fs";
 import { initializeTestEnvironment } from "@firebase/rules-unit-testing";
 import { SEED_DOC } from "../helpers/seed-model.js";
+import {
+  PAKKE_KILDER, MANIFEST_ID, byggPakke, manifestDok, delDok, delDokId,
+} from "../../js/data/studentpakke-modell.js";
 
 export const PROSJEKT = "demo-pensum";
 let env = null;
@@ -74,7 +83,10 @@ export const INNHOLD = {
   laererHandbok: { body: "Håndboken for læreren.\n\n### Skrivebordet\nSlik bruker du Skrivebordet." },
 };
 
-export async function såFrø() {
+let medPakke = true;
+
+export async function såFrø({ pakke = true } = {}) {
+  medPakke = pakke;
   const e = await miljo();
   await e.clearFirestore();
   await e.withSecurityRulesDisabled(async (ctx) => {
@@ -85,7 +97,41 @@ export async function såFrø() {
     await db.collection("genreDescriptions").doc("Electric blues").set({ main: { description: "Elektrisk blues fra Chicago." } });
     await db.collection("config").doc("teacherChecks").set({});
   });
+  if (medPakke) await byggTestpakke();
 }
+
+// Studentversjonen av det som ligger i emulatoren nå, skrevet som læreren
+// ville skrevet den: bare delene, i én batch, og nødbryteren beholdes.
+export async function byggTestpakke({ aktiv } = {}) {
+  const raa = {};
+  for (const k of PAKKE_KILDER) {
+    if (k.dok) {
+      const d = await lesDok(k.samling, k.dok);
+      raa[k.id] = d ? [{ id: k.dok, data: d }] : [];
+    } else {
+      raa[k.id] = await lesRaa(k.samling);
+    }
+  }
+  const pakke = byggPakke(raa);
+  const e = await miljo();
+  await e.withSecurityRulesDisabled(async (ctx) => {
+    const db = ctx.firestore();
+    const gamle = await db.collection("config").where("studentpakke", "==", true).get();
+    const forrige = gamle.docs.find((d) => d.id === MANIFEST_ID)?.data();
+    const nye = new Set(pakke.deler.map((d) => delDokId(d.id)));
+    const batch = db.batch();
+    for (const d of gamle.docs) if (d.id !== MANIFEST_ID && !nye.has(d.id)) batch.delete(d.ref);
+    for (const d of pakke.deler) batch.set(db.collection("config").doc(delDokId(d.id)), delDok(d));
+    batch.set(db.collection("config").doc(MANIFEST_ID), manifestDok(pakke, {
+      aktiv: typeof aktiv === "boolean" ? aktiv : forrige?.aktiv !== false,
+      bygget: new Date().toISOString(),
+      appVersjon: "test",
+    }));
+    await batch.commit();
+  });
+}
+
+const erKilde = (samling, id) => PAKKE_KILDER.some((k) => k.samling === samling && (!k.dok || k.dok === id));
 
 export async function lesDok(samling, id) {
   const e = await miljo();
@@ -126,9 +172,11 @@ export async function rydd() {
 
 // Skriver et dokument forbi reglene, for å sette opp en tilstand (for
 // eksempel et forslag som venter) uten å gå gjennom skjermbildene.
-export async function skrivDok(samling, id, data) {
+// { pakke: false } lar pakken stå, som når ingen lærerside er åpen.
+export async function skrivDok(samling, id, data, { pakke = true } = {}) {
   const e = await miljo();
   await e.withSecurityRulesDisabled(async (ctx) => {
     await ctx.firestore().collection(samling).doc(id).set(data);
   });
+  if (pakke && medPakke && erKilde(samling, id)) await byggTestpakke();
 }

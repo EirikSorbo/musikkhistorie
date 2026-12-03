@@ -5,7 +5,7 @@ Kartet lages av `tools/modulkart.js` og skal ikke redigeres for hånd: endre inn
 i fila og kjør `./bump.sh` (eller `node tools/modulkart.js`). Pre-push-kroken og GitHub
 stopper et kart som ikke stemmer med filene.
 
-131 filer i 11 mapper.
+132 filer i 11 mapper.
 
 | Mappe | Innhold | Filer |
 |---|---|---|
@@ -17,7 +17,7 @@ stopper et kart som ikke stemmer med filene.
 | `js/forslag/` | Endringsforslag | 3 |
 | `js/utskrift/` | Utskrift | 2 |
 | `js/ui/` | Byggeklosser for skjermen | 16 |
-| `js/data/` | Data | 15 |
+| `js/data/` | Data | 16 |
 | `js/felles/` | Felles hjelpere | 17 |
 | `js/vendor/` | Tredjepart | 1 |
 
@@ -200,6 +200,7 @@ Firestore (store.js er den eneste fila som snakker med databasen), den delte dat
 | `emulator.js` | EMULATORBRYTEREN — appen mot Firebase-emulatoren i nettlesertestene (v7.13) |
 | `import-format.js` | IMPORT-FORMAT — ren parselogikk for JSON-filene |
 | `kontakt-vakt.js` | KONTAKTVAKT: varsel når appen ikke når databasen (v7.53) |
+| `pakke-kilde.js` | SAMLEPAKKEN TIL STUDENTENE: LESINGEN (v7.54, fase 2 i planen av 2026-11-17) |
 | `shared-data.js` | DELT DATAROT — alle sider abonnerer på de delte samlingene herfra |
 | `shared.js` | DELTE HJELPERE — brukes av alle sider |
 | `sjekket-filter.js` | SJEKKET-FILTRENE — studentenes utgave av de delte samlingene (v6.89) |

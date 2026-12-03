@@ -1,5 +1,5 @@
 // ============================================================================
-//  SAMLEPAKKEN TIL STUDENTENE (v7.46 fase 0, v7.47 fase 1; plan 2026-11-17)
+//  SAMLEPAKKEN TIL STUDENTENE (v7.46 fase 0, v7.47 fase 1, v7.54 fase 2; plan 2026-11-17)
 // ----------------------------------------------------------------------------
 //  Modellen (js/data/studentpakke-modell.js) og oversettelsen fra dokumenter
 //  til objekter (js/data/dok-objekter.js), som de direkte lytterne og pakken
@@ -10,6 +10,7 @@ import assert from "node:assert/strict";
 import {
   PAKKE_KILDER, PAKKE_FORMAT, MANIFEST_ID, PakkeFeil, stabilJson, enkelTid, fnv1a, botteFor,
   byggPakke, manifestDok, delDok, delDokId, gjeldendePakke, pakkeEndringer, pakkeStemmer, aktivFra, lesPakke,
+  pakkeSignatur, lagPakkeMottak,
 } from "../../js/data/studentpakke-modell.js";
 import {
   artisterFraDok, tiarFraDok, innovasjonerFraDok, innholdFraDok, podkasterFraDok, sjekkerFraDok, dokListe,
@@ -213,7 +214,7 @@ test("store.js bruker oversettelsen i alle de delte lytterne", () => {
 
 test("byggeren: startes av shared-data, bare for læreren, og bygger bare av ferske data", () => {
   const sd = lesJs("shared-data.js");
-  assert.match(sd, /import \{ startStudentpakke \} from "\.\/studentpakke\.js";/);
+  assert.match(sd, /import \{ startStudentpakke, erPakkeLaerer \} from "\.\/studentpakke\.js";/);
   assert.match(sd, /if \(laererside\) settSjekketLaerer\(true\);[\s\S]{0,300}startStudentpakke\(\);/);
   const b = lesJs("studentpakke.js");
   assert.match(b, /onAuthChange\(\(u\) => \(erPakkeLaerer\(u\) \? start\(\) : stopp\(\)\)\)/);
@@ -234,4 +235,99 @@ test("statuslinja på Skrivebordet: nederst i «Synlig for studentene», med var
   assert.match(d, /if \(hit\("\[data-pakke-bygg\]"\)\) return byggStudentpakkeNaa\(\);/);
   assert.match(d, /document\.addEventListener\("pensum:studentpakke"/);
   assert.ok(!/ [—–] /.test(d.slice(d.indexOf("function pakkeTekst("), d.indexOf("const pakkeMerke"))), "ingen tankestrek i tekstene");
+});
+
+// ---- Studentenes lesing (fase 2) ----
+
+// Pakken som dokumenter fra spørringen, slik lyttStudentpakke gir dem.
+function somDocs(pakke, opts = {}) {
+  const docs = pakke.deler.map((d) => ({ id: delDokId(d.id), data: delDok(d) }));
+  docs.push({ id: MANIFEST_ID, data: manifestDok(pakke, { bygget: "2026-11-18T00:00:00.000Z", ...opts }) });
+  return docs;
+}
+
+function mottakLogg() {
+  const logg = [];
+  const m = lagPakkeMottak({
+    onData: (raa, info) => logg.push({ data: raa, fersk: info.fersk }),
+    onReserve: (grunn) => logg.push({ reserve: grunn }),
+    onKontakt: (k) => logg.push({ kontakt: k }),
+  });
+  return { m, logg, data: () => logg.filter((l) => l.data), reserve: () => logg.filter((l) => l.reserve) };
+}
+
+test("pakkeSignatur: delene, formatet og nødbryteren, ikke tidspunktet", () => {
+  const p = byggPakke(datasett());
+  assert.equal(pakkeSignatur(gjeldendePakke([])), "");
+  assert.equal(pakkeSignatur(iConfig(p)), pakkeSignatur(iConfig(p, { bygget: "2026-12-01T00:00:00.000Z" })));
+  assert.notEqual(pakkeSignatur(iConfig(p)), pakkeSignatur(iConfig(p, { aktiv: false })));
+  const ds = datasett();
+  ds.decades[0].data.society = "Annet.";
+  assert.notEqual(pakkeSignatur(iConfig(p)), pakkeSignatur(iConfig(byggPakke(ds))));
+});
+
+test("mottaket: en gyldig pakke gir dataene, også fra cachen, og bare når den er endret", () => {
+  const { m, data, reserve, logg } = mottakLogg();
+  const docs = somDocs(byggPakke(datasett()));
+  m.snapshot({ docs, fersk: false });
+  m.snapshot({ docs, fersk: true }); // samme pakke bekreftet av serveren: ingen ny tegning
+  assert.equal(data().length, 1);
+  assert.equal(data()[0].fersk, false);
+  assert.deepEqual(data()[0].data.artists.map((a) => a.id), ["bessie", "muddy", "otis"]);
+  assert.deepEqual(logg.filter((l) => "kontakt" in l).map((l) => l.kontakt), [false, true]);
+  const ds = datasett();
+  ds.decades[0].data.society = "Annet.";
+  m.snapshot({ docs: somDocs(byggPakke(ds)), fersk: true });
+  assert.equal(data().length, 2);
+  assert.equal(data()[1].data.decades[0].data.society, "Annet.");
+  assert.deepEqual(reserve(), []);
+});
+
+test("mottaket: en ugyldig pakke fra cachen venter, fra serveren gir den reserve én gang", () => {
+  const { m, data, reserve } = mottakLogg();
+  m.snapshot({ docs: [], fersk: false });
+  assert.deepEqual(reserve(), []);
+  m.snapshot({ docs: [], fersk: true });
+  assert.deepEqual(reserve(), [{ reserve: "mangler" }]);
+  // Etter reserven er mottaket ferdig, selv om pakken kommer.
+  m.snapshot({ docs: somDocs(byggPakke(datasett())), fersk: true });
+  m.feil(new Error("x"));
+  assert.equal(data().length, 0);
+  assert.equal(reserve().length, 1);
+  assert.equal(m.ferdig, true);
+});
+
+test("mottaket: nødbryteren og en ødelagt del gir reserve, også midt i en økt", () => {
+  const p = byggPakke(datasett());
+  const a = mottakLogg();
+  a.m.snapshot({ docs: somDocs(p), fersk: true });
+  a.m.snapshot({ docs: somDocs(p, { aktiv: false }), fersk: true });
+  assert.equal(a.data().length, 1);
+  assert.deepEqual(a.reserve(), [{ reserve: "av" }]);
+  const b = mottakLogg();
+  const docs = somDocs(p).filter((d) => d.id !== delDokId("tech-0"));
+  b.m.snapshot({ docs, fersk: true });
+  assert.deepEqual(b.reserve(), [{ reserve: "del" }]);
+  const c = mottakLogg();
+  c.m.feil(new Error("permission-denied"));
+  assert.deepEqual(c.reserve(), [{ reserve: "feil" }]);
+});
+
+test("studentsidene leser pakken, læreren og reserven leser direkte", () => {
+  const sd = lesJs("shared-data.js");
+  assert.match(sd, /if \(laererside\) \{\n\s*direkte\(\);\n\s*\} else \{\n\s*kilde = "pakke";\n\s*stoppPakke = lyttPakken\(\{/);
+  assert.match(sd, /onAuthChange\(\(u\) => \{ if \(erPakkeLaerer\(u\)\) direkte\(\); \}\);/);
+  assert.match(sd, /if \(kilde === "direkte"\) return;/, "byttet skjer én gang");
+  // Samme mottak og samme oversettelse som de direkte lytterne.
+  for (const [kilde, fra] of [["content", "innholdFraDok"], ["artists", "artisterFraDok"], ["tech", "innovasjonerFraDok"],
+    ["decades", "tiarFraDok"], ["podcasts", "podkasterFraDok"]]) {
+    assert.match(sd, new RegExp(`mottak\\.${kilde}\\(${fra}\\(r\\.`), kilde);
+  }
+  assert.match(sd, /brukSjekker\(sjekkerFraDok\(r\.teacherChecks\[0\]\?\.data \?\? null\)\)/);
+  const k = lesJs("pakke-kilde.js");
+  assert.match(k, /lagTid: lagTidsstempel/, "tidsstemplene blir Firestores egne");
+  assert.match(lesJs("store.js"), /export const lagTidsstempel = \(seconds, nanoseconds\) => new Timestamp\(seconds, nanoseconds\);/);
+  const st = lesJs("student.js");
+  assert.match(st, /lyttPakken\(\{\n\s*onData: \(raa\) => \{\n\s*brukInnhold\(innholdFraDok\(raa\.content\)\);/);
+  assert.match(st, /onReserve: \(grunn\) => \{[\s\S]{0,200}subscribeContent\(brukInnhold\);/);
 });
