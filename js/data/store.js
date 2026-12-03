@@ -229,9 +229,18 @@ function onSubscribeError(what) {
   };
 }
 
+// Et tomt svar fra cachen betyr «ingenting lagret i nettleseren», ikke «samlingen
+// er tom» (v7.53). Uten nett gir Firestore et slikt svar etter rundt 10
+// sekunder, og da sa sidene «Teksten er ikke lagt inn ennå» i stedet for å
+// vente. De delte lytterne hopper over det, så lasteflaggene settes først når
+// serveren har svart eller cachen har dokumenter. Kontaktvarselet
+// (js/data/kontakt-vakt.js) forklarer ventetiden.
+const tomFraCache = (snapshot) => snapshot.empty && snapshot.metadata.fromCache;
+
 // Lytter på alle artister. Kaller callback hver gang noe endres.
 export function subscribeArtists(callback) {
   return onSnapshot(artistsCol, (snapshot) => {
+    if (tomFraCache(snapshot)) return;
     callback(artisterFraDok(dokListe(snapshot)));
   }, onSubscribeError("artister"));
 }
@@ -397,18 +406,21 @@ export async function deleteAllArtists() {
 
 export function subscribeDecades(callback) {
   return onSnapshot(decadesCol, (snapshot) => {
+    if (tomFraCache(snapshot)) return;
     callback(tiarFraDok(dokListe(snapshot)));
   }, onSubscribeError("tiårsbeskrivelser"));
 }
 
 export function subscribeGenreDescs(callback) {
   return onSnapshot(genreDescsCol, (snapshot) => {
+    if (tomFraCache(snapshot)) return;
     callback(sjangerbeskrivelserFraDok(dokListe(snapshot)));
   }, onSubscribeError("sjangerbeskrivelser"));
 }
 
 export function subscribeEdgeDescs(callback) {
   return onSnapshot(edgeDescsCol, (snapshot) => {
+    if (tomFraCache(snapshot)) return;
     callback(koblingerFraDok(dokListe(snapshot)));
   }, onSubscribeError("koblingsbeskrivelser"));
 }
@@ -423,6 +435,7 @@ export async function saveEdgeDesc(edgeId, data) {
 
 export function subscribePodcasts(callback) {
   return onSnapshot(podcastsCol, (snapshot) => {
+    if (tomFraCache(snapshot)) return;
     // Nyeste øverst, og lærerens egen rekkefølge (v6.48, podkast-rekkefolge.js).
     callback(podkasterFraDok(dokListe(snapshot)));
   }, onSubscribeError("podkaster"));
@@ -501,6 +514,7 @@ export async function reorderPodcasts(endringer) {
 
 export function subscribeTech(callback) {
   return onSnapshot(techCol, (snapshot) => {
+    if (tomFraCache(snapshot)) return;
     callback(innovasjonerFraDok(dokListe(snapshot)));
   }, onSubscribeError("tech"));
 }
@@ -637,6 +651,7 @@ export async function clearStory(genreId) {
 
 export function subscribeContent(callback) {
   return onSnapshot(contentCol, (snapshot) => {
+    if (tomFraCache(snapshot)) return;
     callback(innholdFraDok(dokListe(snapshot)));
   }, onSubscribeError("innhold"));
 }
@@ -1090,6 +1105,15 @@ export function subscribeTeacherChecks(callback) {
   return onSnapshot(teacherChecksRef, (snap) => {
     callback(sjekkerFraDok(snap.exists() ? snap.data() : null));
   }, onSubscribeError("teacherChecks"));
+}
+
+// Kontaktvakten (v7.53, js/data/kontakt-vakt.js): true når serveren har
+// bekreftet sjekkene, false når de bare kommer fra cachen. Samme dokument som
+// subscribeTeacherChecks, så Firestore deler målet og lesingen med den. På
+// lærersiden før innlogging er dette den eneste lytteren: én lesing.
+export function lyttServerkontakt(callback, onError) {
+  return onSnapshot(teacherChecksRef, { includeMetadataChanges: true },
+    (snap) => callback(!snap.metadata.fromCache), onError);
 }
 
 export async function setTeacherChecks(data) {

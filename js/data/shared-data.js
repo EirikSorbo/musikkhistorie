@@ -43,7 +43,9 @@ import {
   subscribeDecades,
   subscribePodcasts,
   subscribeTeacherChecks,
+  lyttServerkontakt,
 } from "./store.js";
+import { startKontaktvakt } from "./kontakt-vakt.js";
 import { applyGenealogyDoc } from "../sjangre/genre-model.js";
 import { brukSynlighet } from "../felles/feature-flags.js";
 import { sjekketRegelAktiv, sjekkene, brukSjekker, settSjekketLaerer } from "../felles/sjekket.js";
@@ -102,6 +104,15 @@ export function subscribeSharedData(state, hooks = {}) {
   // lærerens nettleser på alle sidene som kommer hit. For alle andre gjør
   // den ingenting.
   startStudentpakke();
+  // Varsel når appen ikke når databasen (v7.53, js/data/kontakt-vakt.js).
+  // Nettlesertestene korter ned ventetiden med __pensumKontaktVentMs.
+  if (typeof document !== "undefined") {
+    startKontaktvakt({
+      lytt: lyttServerkontakt,
+      harInnhold: () => state.contentLoaded && state.artistsLoaded,
+      vent: Number(globalThis.__pensumKontaktVentMs) || undefined,
+    });
+  }
 
   // Rådataene fra Firestore. state får studentenes utgave av dem (utled).
   const raa = { genreDescs: {}, edgeDescs: {}, techItems: [], content: {}, decadeDescs: {} };

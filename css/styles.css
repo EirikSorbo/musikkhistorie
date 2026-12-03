@@ -494,6 +494,18 @@ h1, h2, h3 { font-family: var(--font-display); letter-spacing: -0.02em; font-wei
 }
 .banner.show { display: block; }
 .banner.banner-error { display: block; background: var(--danger-bg); border-color: var(--danger-line); color: var(--danger-text); }
+/* Kontaktvarselet (v7.53, js/data/kontakt-vakt.js): øverst og over vinduene,
+   så det synes også når et kort står åpent. Rødt når innholdet mangler,
+   nøytralt når nettleseren viser det lagrede. */
+.kontakt-varsel {
+  position: fixed; top: 12px; left: 50%; transform: translateX(-50%); z-index: var(--z-bar);
+  width: max-content; max-width: min(560px, calc(100vw - 32px));
+  padding: 10px 16px; border: 1px solid var(--danger-line); border-radius: var(--radius-sm);
+  background: var(--danger-bg); color: var(--danger-text); font-size: 0.9rem;
+  box-shadow: 0 4px 16px rgba(var(--shadow-rgb), 0.18);
+}
+.kontakt-varsel.lagret { background: var(--banner-bg); border-color: var(--banner-line); color: var(--banner-text); }
+.kontakt-varsel[hidden] { display: none; }
 .banner code {
   background: var(--surface);
   border: 1px solid var(--line);
