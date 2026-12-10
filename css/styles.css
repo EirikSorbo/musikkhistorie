@@ -103,7 +103,10 @@
   --stone-200: #e6e6e2;
   --stone-300: #d4d4cf;
   --stone-400: #b5b5b0;
-  --stone-500: #7a7a7a;
+  /* 500 er den lyse grå teksten (--muted-2). Fra v7.55 #6b6b6b, ikke #7a7a7a:
+     minst 4,5:1 mot hvitt og mot stone-100 (WCAG AA, axe-diagnosen
+     2026-12-03). Vakttesten i tests/unit/design-variabler.test.js passer på. */
+  --stone-500: #6b6b6b;
   --stone-600: #5c5c5c;
   /* Aksentskalaen: rødt her er standarden. Fargen byttes hver dag av
      js/farge.js; blokkene :root[data-farge="…"] rett under :root setter de
@@ -1223,7 +1226,8 @@ textarea { resize: vertical; }
 /* Steg med noe som mangler etter et innsendingsforsøk. */
 .steg-knapp.feil .steg-nr { background: var(--danger); border-color: var(--danger); color: var(--on-accent); }
 .steg-knapp.feil { border-bottom-color: var(--danger); }
-.opps-mangler { color: var(--danger); font-weight: 600; white-space: nowrap; }
+/* Mørk rød (v7.55): --danger (#ef4444) ga 3,35:1 mot den grå bunnen (axe). */
+.opps-mangler { color: var(--danger-text); font-weight: 600; white-space: nowrap; }
 /* Lukk-knappen ved tittelen på student.html (v6.96). */
 .skjema-hode { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
 .skjema-hode h2 { margin: 0; }

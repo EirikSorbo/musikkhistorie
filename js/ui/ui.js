@@ -140,10 +140,13 @@ export function renderResultList(el, artists, onSelect) {
 // Viktighetsmerket på artistkortet (v6.85, brukerønske 2026-10-13): alltid for
 // læreren, for studentene når bryteren «Viktighetsgraden» er på. Ingen grad
 // eller skjult (-1) gir ikke noe merke.
+// Merket er et ikon med navn: role="img" gjør at skjermlesere leser
+// aria-label («Viktigst»). På en <span> uten rolle er aria-label ikke
+// tillatt og blir ofte oversett (axe-diagnosen 2026-12-03, v7.55).
 function prioMerkeHtml(a) {
   const prio = a?.priority || 0;
   if (prio < 1 || !PRIO_ICONS[prio] || !viktighetSynlig()) return "";
-  return `<span class="tag tag-prio prio-${prio}" title="${PRIO_LABELS[prio]}" aria-label="${PRIO_LABELS[prio]}">${PRIO_ICONS[prio]}</span>`;
+  return `<span class="tag tag-prio prio-${prio}" title="${PRIO_LABELS[prio]}" role="img" aria-label="${PRIO_LABELS[prio]}">${PRIO_ICONS[prio]}</span>`;
 }
 
 // Linja øverst i en spilleliste når et viktighetsnivå er aktivt (v6.85): lista
@@ -265,7 +268,7 @@ export function artistGalleriHtml(liste, { visPrioritet = false } = {}) {
     const under = (a.subGenre || []).join(", ");
     const prio = visPrioritet ? (a.priority || 0) : 0;
     const prioMerke = prio && PRIO_ICONS[prio]
-      ? `<span class="tag tag-prio prio-${prio} ar-prio" title="${PRIO_LABELS[prio]}" aria-label="${PRIO_LABELS[prio]}">${PRIO_ICONS[prio]}</span>`
+      ? `<span class="tag tag-prio prio-${prio} ar-prio" title="${PRIO_LABELS[prio]}" role="img" aria-label="${PRIO_LABELS[prio]}">${PRIO_ICONS[prio]}</span>`
       : "";
     return `<button type="button" class="ar-kort" data-galleri-id="${escapeHtml(a.id)}">
       <span class="ar-bilde">${prioMerke}${url ? imgTag(url, a.name, 250) : `<span class="ar-initialer" aria-hidden="true">${escapeHtml((a.name || "?").split(/\s+/).map((o) => o[0]).slice(0, 2).join(""))}</span>`}</span>
@@ -454,7 +457,7 @@ function artistCard(a, { isTeacher, clientId, linkCtx }) {
   // som før, ellers kunne ikke prioriteringen kvalitetssikres.
   const visPrio = isTeacher || !SKJUL_I_STUDENTVISNING.viktighetsgrad;
   const prioTag = (prio && visPrio)
-    ? `<span class="tag tag-prio prio-${prio}" title="${PRIO_LABELS[prio]}">${PRIO_ICONS[prio]}</span>`
+    ? `<span class="tag tag-prio prio-${prio}" title="${PRIO_LABELS[prio]}" role="img" aria-label="${PRIO_LABELS[prio]}">${PRIO_ICONS[prio]}</span>`
     : "";
 
   // Studenthandlinger. «Merk ★» (samme stjerne som prioritet «Viktigst») i

@@ -107,6 +107,26 @@ test("fargeblokkene: trinn 600 og 700 har minst 4,5:1 mot hvitt (hvit tekst på 
   }
 });
 
+// Den grå teksten (--muted og --muted-2) står på hvitt og på den lysegrå
+// bunnen (stone-100). axe-diagnosen 2026-12-03 fant 4,29:1 og 3,82:1 for den
+// lyse grå (#7a7a7a); WCAG AA krever 4,5:1 for vanlig tekst.
+test("den grå teksten har minst 4,5:1 mot hvitt og mot stone-100", () => {
+  const rot = Object.fromEntries([...styles.blokker.find((b) => /^:root\s*\{/.test(b))
+    .matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)].map((m) => [m[1], m[2].trim()]));
+  const kontrast = (a, b) => {
+    const [l1, l2] = [lysstyrke(a), lysstyrke(b)].sort((x, y) => y - x);
+    return (l1 + 0.05) / (l2 + 0.05);
+  };
+  for (const trinn of ["--stone-500", "--stone-600"]) {
+    for (const bunn of ["#ffffff", rot["--stone-100"]]) {
+      const k = kontrast(rot[trinn], bunn);
+      assert.ok(k >= 4.5, `${trinn} ${rot[trinn]} mot ${bunn}: ${k.toFixed(2)}:1`);
+    }
+  }
+  assert.equal(rot["--muted"], "var(--stone-600)");
+  assert.equal(rot["--muted-2"], "var(--stone-500)");
+});
+
 test("standarden i :root er rød, lik blokka for rod (uten farge.js)", () => {
   const rot = styles.blokker.find((b) => /^:root\s*\{/.test(b));
   for (const [k, verdi] of Object.entries(fargeblokker.rod)) {
