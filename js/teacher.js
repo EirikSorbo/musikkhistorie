@@ -80,13 +80,25 @@ let gjestOkt = false;
 let authAvklart = false;
 let laererInne = false;
 
+// Velkomstvinduet vises én gang per fane (sessionStorage), ikke ved hver
+// lasting: gjesten skal se det helt i starten og kunne klikke det vekk.
+const GJEST_VELKOMMEN = "pensum-gjest-velkommen";
+
 function provGjest() {
   if (!authAvklart || laererInne || state.started || !erGjestemodus()) return;
   gjestOkt = true;
   document.body.classList.add("is-teacher", "er-gjest");
   const konto = document.getElementById("innst-konto");
   if (konto) konto.textContent = "Gjestevisning: ingen innlogging, og ingenting lagres.";
+  const avslutt = document.getElementById("gjest-avslutt");
+  if (avslutt) avslutt.hidden = false;
   startApp();
+  let sett = false;
+  try { sett = sessionStorage.getItem(GJEST_VELKOMMEN) === "1"; } catch { /* lagring sperret: vis vinduet */ }
+  if (!sett) {
+    try { sessionStorage.setItem(GJEST_VELKOMMEN, "1"); } catch { /* vises igjen neste gang, det er greit */ }
+    melding("Du ser lærervisningen og kan åpne alt, men ingenting du gjør blir lagret.", { tittel: "Gjestevisning" });
+  }
 }
 
 function setupGate() {
@@ -108,7 +120,7 @@ function setupGate() {
   $("#logout").addEventListener("click", async () => {
     try { await signOutTeacher(); } finally { location.reload(); }
   });
-  // Avslutt gjestevisningen: nettleseren glemmer gjestekoden.
+  // Avslutt gjestevisningen (Innstillinger): nettleseren glemmer gjestekoden.
   $("#gjest-avslutt")?.addEventListener("click", () => { avsluttGjest(); location.reload(); });
 
   onAuthChange((user) => {

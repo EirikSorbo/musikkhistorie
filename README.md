@@ -276,7 +276,8 @@ mest: bruk tre urelaterte ord, aldri et passord du bruker andre steder.
 ### Gjestekoden (v7.56)
 
 En egen kode for folk du viser appen til. Den slipper gjesten forbi sperren
-og inn i lærervisningen uten innlogging, med et banner øverst:
+og inn i lærervisningen uten innlogging. Et vindu helt i starten sier at
+ingenting lagres (én gang per fane):
 
 - **Ingenting lagres.** All skriving går gjennom `js/data/store.js`, som
   avviser den i gjestemodus og viser «Gjestevisning: endringen ble ikke
@@ -288,7 +289,7 @@ og inn i lærervisningen uten innlogging, med et banner øverst:
 
 Gi gjesten lenken `https://historieappen.no/teacher.html?kode=GJESTEKODEN`,
 eller la dem skrive koden i sperren og trykke på lærerikonet. «Avslutt
-gjestevisning» i banneret glemmer koden. Gjestekoden lagres under
+gjestevisning» under Innstillinger glemmer koden. Gjestekoden lagres under
 `pensum-gjest`, ikke `pensum-klasse`.
 
 **Bytte gjestekoden** (stenger alle gjestene ute, studentene merker

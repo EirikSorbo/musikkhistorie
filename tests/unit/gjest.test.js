@@ -209,6 +209,8 @@ test("lærersiden: gjesten starter først når innloggingen er avklart, og leser
   assert.ok(blokk.slice(0, slutt).includes("} else {\n    subscribeTimeforslag("), "timeforslag i else-grenen");
   assert.ok(blokk.slice(0, slutt).includes("subscribeNotater("), "notatene i else-grenen");
   const html = les("teacher.html");
-  assert.match(html, /id="gjest-banner"/);
-  assert.match(html, /id="gjest-avslutt"/);
+  assert.doesNotMatch(html, /id="gjest-banner"/, "beskjeden er et vindu ved start, ikke et banner");
+  assert.match(html, /<button type="button" id="gjest-avslutt" class="btn ghost small" hidden>Avslutt gjestevisning<\/button>/);
+  assert.match(t, /melding\("Du ser lærervisningen og kan åpne alt, men ingenting du gjør blir lagret\.", \{ tittel: "Gjestevisning" \}\);/);
+  assert.match(t, /sessionStorage\.getItem\(GJEST_VELKOMMEN\) === "1"/, "vinduet vises én gang per fane");
 });

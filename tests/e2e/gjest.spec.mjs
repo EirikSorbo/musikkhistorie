@@ -36,22 +36,40 @@ async function somGjest(page, { kode = true } = {}) {
   return feil;
 }
 
+const velkommen = (page) => page.locator(".modal-melding").filter({ hasText: "Gjestevisning" });
+
+// Første lasting i fanen: velkomstvinduet kommer og klikkes vekk.
 async function apneSomGjest(page) {
   await apne(page, "/teacher.html");
   await expect(page.locator("body")).toHaveClass(/er-gjest/);
+  await expect(velkommen(page)).toBeVisible();
+  await velkommen(page).getByRole("button", { name: "OK" }).click();
+  await expect(velkommen(page)).toHaveCount(0);
   await expect(page.locator("#artist-list")).toContainText("Muddy Waters");
 }
 
-test("gjesten ser lærervisningen med banner, uten innlogging og uten feil", async ({ page }) => {
+test("gjesten ser lærervisningen og et velkomstvindu én gang, uten innlogging og uten feil", async ({ page }) => {
   const feil = await somGjest(page);
-  await apneSomGjest(page);
+  await apne(page, "/teacher.html");
+  await expect(velkommen(page)).toBeVisible();
+  await expect(velkommen(page)).toContainText("Du ser lærervisningen og kan åpne alt, men ingenting du gjør blir lagret.");
+  await velkommen(page).getByRole("button", { name: "OK" }).click();
+  await expect(velkommen(page)).toHaveCount(0);
   await expect(page.locator("body")).toHaveClass(/is-teacher/);
+  await expect(page.locator("body")).toHaveClass(/er-gjest/);
   await expect(page.locator("#gate")).toBeHidden();
   await expect(page.locator("#pass-gate")).toHaveCount(0);
-  await expect(page.locator("#gjest-banner")).toBeVisible();
-  await expect(page.locator("#gjest-banner")).toContainText("ingenting du gjør blir lagret");
   await expect(page.locator("#desk-body")).toContainText("Skrivebord");
+  // Vinduet kommer ikke igjen ved neste lasting i samme fane.
+  await page.reload();
+  await expect(page.locator("#artist-list")).toContainText("Muddy Waters");
+  await page.waitForTimeout(1000);
+  await expect(velkommen(page)).toHaveCount(0);
+  // Innstillingene: «Avslutt gjestevisning» i stedet for «Logg ut».
+  await page.locator('[data-open-modal="modal-settings"]').click();
+  await expect(page.locator("#gjest-avslutt")).toBeVisible();
   await expect(page.locator("#logout")).toBeHidden();
+  await expect(page.locator("#innst-konto")).toContainText("Gjestevisning");
   // Engangsmigreringen av plateselskapene skriver ikke for gjesten.
   await page.waitForTimeout(1500);
   expect((await lesDok("content", "plateselskap-stax")).navn).toBeUndefined();
@@ -115,9 +133,10 @@ test("gjesten leser samlepakken: en endring i samlingen synes først når pakken
   expect(appFeil(feil)).toEqual([]);
 });
 
-test("Avslutt gjestevisning: koden glemmes, og sperren kommer tilbake", async ({ page }) => {
+test("Avslutt gjestevisning i Innstillinger: koden glemmes, og sperren kommer tilbake", async ({ page }) => {
   await somGjest(page);
   await apneSomGjest(page);
+  await page.locator('[data-open-modal="modal-settings"]').click();
   await page.locator("#gjest-avslutt").click();
   await expect(page.locator("#pass-gate")).toBeVisible();
   expect(await page.evaluate(() => localStorage.getItem("pensum-gjest"))).toBeNull();
@@ -130,7 +149,8 @@ test("logger læreren inn i en gjesteøkt, blir siden lærerens igjen", async ({
   await page.evaluate((e) => window.__pensumTest.loggInn(e), LAERER);
   await expect(page.locator("body")).not.toHaveClass(/er-gjest/);
   await expect(page.locator("body")).toHaveClass(/is-teacher/);
-  await expect(page.locator("#gjest-banner")).toBeHidden();
+  await expect(page.locator("#gjest-avslutt")).toBeHidden();
+  await expect(velkommen(page)).toHaveCount(0);
   // Læreren kan lagre: Rediger skriver i databasen.
   await page.locator('#artist-list [data-action="edit"][data-id="muddy"]').click();
   const vindu = page.locator("#modal-artist-skjema");
@@ -147,6 +167,7 @@ test("gjestekoden som lenke slipper rett inn i gjestevisningen", async ({ page }
   await somGjest(page, { kode: false });
   await apne(page, `/teacher.html?kode=${encodeURIComponent(process.env.GJESTEKODE)}`);
   await expect(page.locator("body")).toHaveClass(/er-gjest/);
+  await expect(velkommen(page)).toBeVisible();
   await expect(page.locator("#artist-list")).toContainText("Muddy Waters");
   expect(page.url()).not.toContain("kode=");
 });
