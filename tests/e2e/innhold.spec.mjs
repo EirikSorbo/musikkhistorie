@@ -36,7 +36,13 @@ test("Synlig for studentene: avhukingene, guide-delene og «Bare sjekket innhold
   const feil = await forbered(page, { rolle: null });
   await loggInnSomLaerer(page);
   await page.locator(".desk-synlighet > summary").click();
-  await page.locator('[data-synlig="plateselskaper"]').uncheck();
+  // Bryterne er sperret til innstillingene er lest (v7.59). Før det viser de
+  // standardverdiene, der Plateselskaper står uten hake, og uncheck() ville
+  // ikke gjort noe. Haken viser at de ekte verdiene er tegnet.
+  const plateselskaper = page.locator('[data-synlig="plateselskaper"]');
+  await expect(plateselskaper).toBeEnabled();
+  await expect(plateselskaper).toBeChecked();
+  await plateselskaper.uncheck();
   await ventPaa("content", "synlighet", (d) => d?.hub?.["sb-plateselskaper"] === true);
   // Guide-delene i nedtrekken (v7.02): en ny del legges til, den gamle står.
   await page.locator(".desk-guide-deler > summary").click();

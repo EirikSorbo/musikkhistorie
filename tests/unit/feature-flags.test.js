@@ -34,6 +34,33 @@ test("synlighetVerdier: kjente boolske nøkler overstyrer, resten følger standa
   }
 });
 
+// v7.59 (funnet 2026-12-15): før innholdet er lest, viser panelet
+// standardverdiene. Et klikk da lagret standarden for alle de andre bryterne
+// og skrev over lærerens innstillinger. Bryterne er sperret til innholdet er
+// lest, og lagringen avbrytes uten det.
+test("bryterne i Synlig for studentene er sperret til innholdet er lest", () => {
+  const src = kilde("js/laerer/teacher-desk.js");
+  assert.match(src, /const lest = \(\) => !!state\.contentLoaded;/);
+  for (const data of ["data-synlig-sjekket", "data-synlig=", "data-guide-del="]) {
+    const i = src.indexOf(`<input type="checkbox" ${data}`);
+    assert.ok(i > 0, data);
+    assert.match(src.slice(i, src.indexOf(">", src.indexOf("}", i + 40) + 1) + 30), /\$\{sperrTilLest\(\)\}>/, `${data} sperres`);
+  }
+  const start = src.indexOf("async function lagreSynlighet");
+  assert.match(src.slice(start, start + 200), /if \(!lest\(\)\) \{ angre\(\); return; \}/);
+  const regel = src.indexOf("async function endreSjekketRegel");
+  assert.match(src.slice(regel, regel + 120), /if \(!lest\(\)\) \{ boks\.checked = !paa; return; \}/);
+});
+
+// v7.59: åpen/lukket på panelene huskes i klikket, ikke i en setTimeout etterpå.
+// En omtegning mellom klikket og tidtakeren tegnet panelet lukket igjen.
+test("Synlig for studentene og guide-delene husker åpen/lukket i selve klikket", () => {
+  const src = kilde("js/laerer/teacher-desk.js");
+  assert.match(src, /if \(sum\.parentElement\.open\) openPanels\.delete\("synlighet"\); else openPanels\.add\("synlighet"\);/);
+  assert.match(src, /if \(guideSum\.parentElement\.open\) openPanels\.delete\("guide"\); else openPanels\.add\("guide"\);/);
+  assert.doesNotMatch(src, /setTimeout\(\(\) => \(d\.open \? openPanels/);
+});
+
 // v6.23 (Fable F12): panelet lagrer bare nøklene det har en bryter for, så
 // standarden i koden fortsatt gjelder for resten (storeBildet, de åpne
 // hubkortene). Før skrev første lagring hele standardobjektet.

@@ -70,5 +70,6 @@ test("delene ligger i en lukket nedtrekk som husker om den er åpen", () => {
   assert.match(desk, /<details class="desk-guide-deler"\$\{openPanels\.has\("guide"\) \? " open" : ""\}>/);
   assert.match(desk, /<summary>Delene: \$\{synlige\} av \$\{titler\.length\} synlige<\/summary>/);
   assert.match(desk, /hit\("\.desk-guide-deler > summary"\)/);
-  assert.match(desk, /openPanels\.add\("guide"\) : openPanels\.delete\("guide"\)/);
+  // Huskes i selve klikket (v7.59), ikke i en setTimeout etterpå.
+  assert.match(desk, /if \(guideSum\.parentElement\.open\) openPanels\.delete\("guide"\); else openPanels\.add\("guide"\);/);
 });

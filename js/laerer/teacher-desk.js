@@ -242,16 +242,18 @@ export function renderDesk(el) {
     const uncheckBtn = hit("[data-desk-uncheck]");
     if (uncheckBtn) return checkItem(uncheckBtn.dataset.deskUncheck, uncheckBtn.dataset.id, false);
 
+    // Åpen/lukket huskes i selve klikket (v7.59): nettleseren åpner eller
+    // lukker <details> rett etter, så den nye tilstanden er den motsatte av
+    // den gamle. Før ble den lest i en setTimeout, og en omtegning i mellomtiden
+    // tegnet panelet lukket rett etter at læreren åpnet det.
     const sum = hit(".desk-synlighet > summary");
     if (sum) {
-      const d = sum.parentElement;
-      setTimeout(() => (d.open ? openPanels.add("synlighet") : openPanels.delete("synlighet")));
+      if (sum.parentElement.open) openPanels.delete("synlighet"); else openPanels.add("synlighet");
       return;
     }
     const guideSum = hit(".desk-guide-deler > summary");
     if (guideSum) {
-      const d = guideSum.parentElement;
-      setTimeout(() => (d.open ? openPanels.add("guide") : openPanels.delete("guide")));
+      if (guideSum.parentElement.open) openPanels.delete("guide"); else openPanels.add("guide");
       return;
     }
     const syn = hit("[data-synlig]");
@@ -340,6 +342,12 @@ function usjekketPerKategori() {
   }));
 }
 
+// Bryterne er sperret til innholdet er lest (v7.59, funnet 2026-12-15). Før det
+// viser panelet standardverdiene, ikke lærerens: et klikk da lagret
+// standardverdiene for alle de andre bryterne og skrev over innstillingene.
+const lest = () => !!state.contentLoaded;
+const sperrTilLest = () => (lest() ? "" : " disabled");
+
 // «Bare sjekket innhold» (v6.89, js/felles/sjekket.js): egen bryter under
 // avhukingene (v6.91), med motsatt betydning av dem (avhuket = det usjekkede
 // er skjult), og en liste over hva som er usjekket i hver kategori.
@@ -348,7 +356,7 @@ function sjekketRegelHtml(v) {
   const rader = usjekketPerKategori().map((k) => `<li class="${k.usjekket ? "" : "desk-sjekket-ok"}">
       <span>${escapeHtml(k.navn)}</span><span>${k.usjekket} usjekket av ${k.totalt}</span></li>`).join("");
   return `<div class="desk-sjekket">
-    <label class="desk-synlighet-rad"><input type="checkbox" data-synlig-sjekket${paa ? " checked" : ""}> Bare sjekket innhold</label>
+    <label class="desk-synlighet-rad"><input type="checkbox" data-synlig-sjekket${paa ? " checked" : ""}${sperrTilLest()}> Bare sjekket innhold</label>
     <p class="muted desk-synlighet-hint">${paa
       ? "På: studentene ser bare det du har sjekket, også på lerretet. «Vis innhold som er skjult for studentene» i visningen viser alt for økta."
       : "Av: studentene ser også det du ikke har sjekket."}
@@ -362,10 +370,12 @@ function synlighetHtml() {
   // Åpen/lukket overlever omtegningen (hvert innholds-snapshot tegner på nytt).
   return `<details class="desk-synlighet"${openPanels.has("synlighet") ? " open" : ""}>
     <summary>Synlig for studentene${pakkeMerke(pakkeStatus())}</summary>
-    <p class="muted desk-synlighet-hint">Avhuket er synlig for studentene. Du ser alltid alt selv.</p>
+    <p class="muted desk-synlighet-hint">${lest()
+      ? "Avhuket er synlig for studentene. Du ser alltid alt selv."
+      : "Henter innstillingene …"}</p>
     <div class="desk-synlighet-liste">${SYNLIGHET_RADER.map((r) => {
       const rad = `<label class="desk-synlighet-rad">
-      <input type="checkbox" data-synlig="${r.id}"${synligNaa(v, r) ? " checked" : ""}> ${escapeHtml(r.navn)}</label>`;
+      <input type="checkbox" data-synlig="${r.id}"${synligNaa(v, r) ? " checked" : ""}${sperrTilLest()}> ${escapeHtml(r.navn)}</label>`;
       // Guiden og delene dens holdes samlet i én spalte (v6.95).
       return r.id === "guide" ? `<div class="desk-guide-gruppe">${rad}${guideDelerHtml(v)}</div>` : rad;
     }).join("")}</div>
@@ -455,7 +465,7 @@ function guideDelerHtml(v) {
   return `<details class="desk-guide-deler"${openPanels.has("guide") ? " open" : ""}>
     <summary>Delene: ${synlige} av ${titler.length} synlige</summary>
     <div class="desk-guide-liste" role="group" aria-label="Delene av Slik bruker du appen">${titler.map((t) => `<label class="desk-synlighet-rad">
-      <input type="checkbox" data-guide-del="${escapeHtml(t)}"${v.guide.includes(t) ? " checked" : ""}> ${escapeHtml(t)}</label>`).join("")}</div>
+      <input type="checkbox" data-guide-del="${escapeHtml(t)}"${v.guide.includes(t) ? " checked" : ""}${sperrTilLest()}> ${escapeHtml(t)}</label>`).join("")}</div>
   </details>`;
 }
 
@@ -481,6 +491,7 @@ async function endreSynlighet(id, synlig, boks) {
 
 // Slås regelen på, sies det først hva som forsvinner for studentene.
 async function endreSjekketRegel(paa, boks) {
+  if (!lest()) { boks.checked = !paa; return; }
   const usjekket = usjekketPerKategori().filter((k) => k.usjekket > 0);
   if (paa && usjekket.length && !(await bekreft(
     `Studentene ser da ikke dette, som du ikke har sjekket:\n${usjekket.map((k) => `· ${k.navn}: ${k.usjekket} av ${k.totalt}`).join("\n")}\n\nDet kommer tilbake etter hvert som du sjekker det.`,
@@ -494,6 +505,8 @@ async function endreSjekketRegel(paa, boks) {
 }
 
 async function lagreSynlighet(v, boks, angre) {
+  // Reserve for sperren i HTML-en: uten innholdet ville v vært standardverdiene.
+  if (!lest()) { angre(); return; }
   const lagre = {
     student: Object.fromEntries(PANEL_STUDENT.map((k) => [k, v.student[k]])),
     hub: Object.fromEntries(PANEL_HUB.map((k) => [k, v.hub[k]])),
