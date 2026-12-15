@@ -5,7 +5,7 @@ Kartet lages av `tools/modulkart.js` og skal ikke redigeres for hånd: endre inn
 i fila og kjør `./bump.sh` (eller `node tools/modulkart.js`). Pre-push-kroken og GitHub
 stopper et kart som ikke stemmer med filene.
 
-132 filer i 11 mapper.
+133 filer i 11 mapper.
 
 | Mappe | Innhold | Filer |
 |---|---|---|
@@ -17,7 +17,7 @@ stopper et kart som ikke stemmer med filene.
 | `js/forslag/` | Endringsforslag | 3 |
 | `js/utskrift/` | Utskrift | 2 |
 | `js/ui/` | Byggeklosser for skjermen | 16 |
-| `js/data/` | Data | 16 |
+| `js/data/` | Data | 17 |
 | `js/felles/` | Felles hjelpere | 17 |
 | `js/vendor/` | Tredjepart | 1 |
 
@@ -198,6 +198,7 @@ Firestore (store.js er den eneste fila som snakker med databasen), den delte dat
 | `artist-schema.js` | ARTIST-SKJEMA — én sannhetskilde for artistfeltene |
 | `dok-objekter.js` | FRA FIRESTORE-DOKUMENTER TIL APPENS OBJEKTER (v7.46, samlepakken fase 0) |
 | `emulator.js` | EMULATORBRYTEREN — appen mot Firebase-emulatoren i nettlesertestene (v7.13) |
+| `gjest.js` | GJESTEVISNING (v7.56, brukerbestilling 2026-12-15) |
 | `import-format.js` | IMPORT-FORMAT — ren parselogikk for JSON-filene |
 | `kontakt-vakt.js` | KONTAKTVAKT: varsel når appen ikke når databasen (v7.53) |
 | `pakke-kilde.js` | SAMLEPAKKEN TIL STUDENTENE: LESINGEN (v7.54, fase 2 i planen av 2026-11-17) |

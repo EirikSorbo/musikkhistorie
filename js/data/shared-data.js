@@ -57,6 +57,7 @@ import { brukSynlighet } from "../felles/feature-flags.js";
 import { sjekketRegelAktiv, sjekkene, brukSjekker, settSjekketLaerer } from "../felles/sjekket.js";
 import { filtrerGenreDescs, filtrerEdgeDescs, filtrerTech, filtrerDecades, filtrerContent } from "./sjekket-filter.js";
 import { startStudentpakke, erPakkeLaerer } from "./studentpakke.js";
+import { erGjestemodus, skjulStudentdata } from "./gjest.js";
 
 // Feltene hver side må ha i sin `state` for at de delte komponentene skal
 // virke. Spres inn i sidens eget state-objekt ved oppstart, så ingen side kan
@@ -104,6 +105,9 @@ export function subscribeSharedData(state, hooks = {}) {
     onArtists, onGenreDescs, onEdgeDescs, onTech, onContent, onDecades, onPodcasts,
     keepPendingTech = false,
     laererside = false,
+    // Gjestevisningen (v7.56): lærersiden sender med om økta er en gjest,
+    // siden en innlogget lærer i samme nettleser ikke skal regnes som gjest.
+    gjest = erGjestemodus(),
   } = hooks;
   if (laererside) settSjekketLaerer(true);
   // Samlepakken til studentene (v7.46, js/data/studentpakke.js): bygges i
@@ -140,8 +144,12 @@ export function subscribeSharedData(state, hooks = {}) {
 
   // Mottakene: det samme for pakken og for direkte lesing. Hver kilde gir
   // appens objekter (dok-objekter.js), og state får studentenes utgave.
+  // Gjesten ser ikke fornavnene, kommentarene, tilbakemeldingene eller
+  // returkodene (js/data/gjest.js).
+  const vask = (liste) => (gjest ? liste.map(skjulStudentdata) : liste);
   const mottak = {
     artists: (artists) => {
+      artists = vask(artists);
       state.artists = artists;
       state.artistsLoaded = true;
       onArtists?.(artists);
@@ -160,6 +168,7 @@ export function subscribeSharedData(state, hooks = {}) {
       // TILLATliste, ikke nektliste: studentene skal se aktive kort (eldre
       // lærerkort mangler status-felt og teller som aktive). En nektliste mot
       // «pending» ville lekket enhver NY status — «returnert» (v5.13) inkludert.
+      items = vask(items);
       raa.techItems = keepPendingTech ? items : items.filter((t) => (t.status || "active") === "active");
       state.techLoaded = true;
       onTech?.(utled("techItems"));
@@ -231,7 +240,9 @@ export function subscribeSharedData(state, hooks = {}) {
     mottak.artists(artisterFraDok(r.artists));
   };
 
-  if (laererside) {
+  // En gjest på lærersiden (v7.56) leser pakken som studentene: lærervisningen
+  // ville ellers kostet rundt 750 lesinger per lasting av studentenes kvote.
+  if (laererside && !gjest) {
     direkte();
   } else {
     kilde = "pakke";

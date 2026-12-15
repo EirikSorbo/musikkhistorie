@@ -21,8 +21,19 @@
  *     ordliste blir upraktisk treg. Selve frasen er likevel det som betyr
  *     mest — bruk tre urelaterte ord.
  *
- *  BYTTE PASSORD: generer nytt salt + hash (se README), øk GATE.version med 1
- *  så alle må skrive inn på nytt, og push.
+ *  GJESTEKODEN (v7.56, brukerbestilling 2026-12-15): en egen kode for folk
+ *  læreren viser appen til. Den slipper gjesten forbi sperren som klassekoden,
+ *  og setter window.__pensumGate.gjest. Da viser lærersiden lærervisningen
+ *  uten innlogging, og datalaget stopper all skriving (js/data/gjest.js).
+ *  Databasereglene avviser uansett skriving fra andre enn læreren; koden
+ *  avgjør bare hvem som får se lærervisningen. Gjestekoden fungerer også som
+ *  lenke: teacher.html?kode=GJESTEKODEN. Gjesten lagres under «pensum-gjest»,
+ *  ikke «pensum-klasse», så en ny gjestekode stenger gjestene ute uten å
+ *  røre studentene. Å feile åpent gjelder bare klassekoden: uten WebCrypto
+ *  slippes man inn som student, aldri som gjest.
+ *
+ *  BYTTE PASSORD: generer nytt salt + hash (se README), øk GATE.version (eller
+ *  GJEST.version for gjestekoden) med 1 så alle må skrive inn på nytt, og push.
  * ======================================================================== */
 (function () {
   "use strict";
@@ -34,21 +45,29 @@
     hash: "2472fd367b153d0ac44e3eafb491f46c8c4d506ec6d1f051770724a8ec4878f2",
   };
 
+  var GJEST = {
+    version: 1,
+    salt: "vrxy0Mq38DSONL2PfP8Z5w==",
+    iterations: 150000,
+    hash: "c0d47be2252a94be2ca9985e392292810981e17d03130c869adfb16f27b18039",
+  };
+
   var KEY = "pensum-klasse";
+  var GJEST_KEY = "pensum-gjest";
   var LOCK_CLASS = "pensum-locked";
   var root = document.documentElement;
 
   // --- Lagring: localStorage → sessionStorage → minne. Kaster aldri. -------
-  var minne = null;
-  function lesLagret() {
-    try { var v = localStorage.getItem(KEY); if (v) return v; } catch (e) {}
-    try { var s = sessionStorage.getItem(KEY); if (s) return s; } catch (e) {}
-    return minne;
+  var minne = {};
+  function lesLagret(nokkel) {
+    try { var v = localStorage.getItem(nokkel); if (v) return v; } catch (e) {}
+    try { var s = sessionStorage.getItem(nokkel); if (s) return s; } catch (e) {}
+    return minne[nokkel] || null;
   }
-  function skrivLagret(v) {
-    minne = v;
-    try { localStorage.setItem(KEY, v); return; } catch (e) {}
-    try { sessionStorage.setItem(KEY, v); } catch (e) {}
+  function skrivLagret(nokkel, v) {
+    minne[nokkel] = v;
+    try { localStorage.setItem(nokkel, v); return; } catch (e) {}
+    try { sessionStorage.setItem(nokkel, v); } catch (e) {}
   }
 
   // Samme normalisering som da hashen ble laget: små bokstaver, og alt som
@@ -72,28 +91,39 @@
     return ut;
   }
 
-  function sjekkPassord(kandidat) {
-    var subtle = window.crypto && window.crypto.subtle;
-    // Ingen WebCrypto (gammel nettleser, usikker kontekst): slipp gjennom.
-    // Å låse ute er verre enn å slippe inn, jf. topptekst.
-    if (!subtle) return Promise.resolve(true);
+  // Sant hvis kandidaten gir hashen i oppsettet. Kaster ved krypto-feil.
+  function stemmer(subtle, kandidat, oppsett) {
     var enc = new TextEncoder().encode(normaliser(kandidat));
     return subtle
       .importKey("raw", enc, "PBKDF2", false, ["deriveBits"])
       .then(function (nokkel) {
         return subtle.deriveBits(
-          { name: "PBKDF2", salt: b64Bytes(GATE.salt), iterations: GATE.iterations, hash: "SHA-256" },
+          { name: "PBKDF2", salt: b64Bytes(oppsett.salt), iterations: oppsett.iterations, hash: "SHA-256" },
           nokkel,
           256
         );
       })
-      .then(function (bits) { return hexAv(bits) === GATE.hash; })
-      .catch(function () { return true; }); // krypto-feil → slipp gjennom
+      .then(function (bits) { return hexAv(bits) === oppsett.hash; });
+  }
+
+  // «klasse», «gjest» eller null. Klassekoden prøves først.
+  function sjekkPassord(kandidat) {
+    var subtle = window.crypto && window.crypto.subtle;
+    // Ingen WebCrypto (gammel nettleser, usikker kontekst): slipp gjennom.
+    // Å låse ute er verre enn å slippe inn, jf. topptekst.
+    if (!subtle) return Promise.resolve("klasse");
+    return stemmer(subtle, kandidat, GATE)
+      .then(function (ok) {
+        if (ok) return "klasse";
+        return stemmer(subtle, kandidat, GJEST).then(function (g) { return g ? "gjest" : null; });
+      })
+      .catch(function () { return "klasse"; }); // krypto-feil → slipp gjennom
   }
 
   // --- Er vi allerede låst opp? -------------------------------------------
-  if (lesLagret() === String(GATE.version)) {
-    window.__pensumGate = { ulast: true, klar: Promise.resolve() };
+  var erGjest = lesLagret(GJEST_KEY) === String(GJEST.version);
+  if (lesLagret(KEY) === String(GATE.version) || erGjest) {
+    window.__pensumGate = { ulast: true, gjest: erGjest, klar: Promise.resolve() };
     return;
   }
 
@@ -101,10 +131,15 @@
 
   var lasOpp;
   var klar = new Promise(function (res) { lasOpp = res; });
-  window.__pensumGate = { ulast: false, klar: klar };
+  window.__pensumGate = { ulast: false, gjest: false, klar: klar };
 
-  function slippInn() {
-    skrivLagret(String(GATE.version));
+  function slippInn(hvem) {
+    if (hvem === "gjest") {
+      skrivLagret(GJEST_KEY, String(GJEST.version));
+      window.__pensumGate.gjest = true;
+    } else {
+      skrivLagret(KEY, String(GATE.version));
+    }
     root.classList.remove(LOCK_CLASS);
     var el = document.getElementById("pass-gate");
     if (el) el.remove();
@@ -118,14 +153,14 @@
     var kode = null;
     try { kode = new URLSearchParams(location.search).get("kode"); } catch (e) {}
     if (!kode) return Promise.resolve(false);
-    return sjekkPassord(kode).then(function (ok) {
-      if (!ok) return false;
+    return sjekkPassord(kode).then(function (hvem) {
+      if (!hvem) return false;
       try {
         var u = new URL(location.href);
         u.searchParams.delete("kode");
         history.replaceState(null, "", u.pathname + u.search + u.hash);
       } catch (e) {}
-      slippInn();
+      slippInn(hvem);
       return true;
     });
   }
@@ -159,9 +194,9 @@
       if (knapp.disabled) return;
       knapp.disabled = true;
       msg.textContent = "Sjekker …";
-      sjekkPassord(input.value).then(function (ok) {
+      sjekkPassord(input.value).then(function (hvem) {
         knapp.disabled = false;
-        if (ok) { slippInn(); return; }
+        if (hvem) { slippInn(hvem); return; }
         msg.textContent = "Feil kode. Prøv igjen.";
         input.value = "";
         input.focus();

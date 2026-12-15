@@ -62,12 +62,32 @@ import { setupDataButtons, setupImportChoice } from "./laerer/teacher-import.js"
 import { setupFormatBars } from "./ui/format-bar.js";
 import { GENRE_ADMIN_HTML, openGenreAdmin, setupGenreAdmin, refreshGenreAdmin } from "./laerer/teacher-genres.js";
 import { melding, bekreft } from "./ui/ui-modal.js";
+import { erGjestemodus, avsluttGjest, skjulStudentdata } from "./data/gjest.js";
 
 // ----------------------------------------------------------------------------
 //  Innlogging
 // ----------------------------------------------------------------------------
 
 let signedInNotTeacher = false;
+
+// Gjestevisningen (v7.56, brukerbestilling 2026-12-15): med gjestekoden
+// (js/gate.js) og uten lærerinnlogging vises lærervisningen uten innlogging.
+// Datalaget stopper all skriving (js/data/store.js), og de private lytterne
+// (Navn fra timene, notatene) startes ikke: reglene ville avvist dem.
+// Gjesten startes først når innloggingen er avklart, så en lærer som alt er
+// innlogget i nettleseren, aldri blir gjest.
+let gjestOkt = false;
+let authAvklart = false;
+let laererInne = false;
+
+function provGjest() {
+  if (!authAvklart || laererInne || state.started || !erGjestemodus()) return;
+  gjestOkt = true;
+  document.body.classList.add("is-teacher", "er-gjest");
+  const konto = document.getElementById("innst-konto");
+  if (konto) konto.textContent = "Gjestevisning: ingen innlogging, og ingenting lagres.";
+  startApp();
+}
 
 function setupGate() {
   const msg = $("#gate-msg");
@@ -88,9 +108,16 @@ function setupGate() {
   $("#logout").addEventListener("click", async () => {
     try { await signOutTeacher(); } finally { location.reload(); }
   });
+  // Avslutt gjestevisningen: nettleseren glemmer gjestekoden.
+  $("#gjest-avslutt")?.addEventListener("click", () => { avsluttGjest(); location.reload(); });
 
   onAuthChange((user) => {
+    authAvklart = true;
     if (user && TEACHER_EMAILS.includes(user.email)) {
+      laererInne = true;
+      // Logger læreren inn mens en gjesteøkt står, startes siden på nytt som
+      // lærer: lytterne og kilden ble valgt for gjesten.
+      if (gjestOkt) { location.reload(); return; }
       signedInNotTeacher = false;
       msg.textContent = "";
       document.body.classList.add("is-teacher");
@@ -106,18 +133,22 @@ function setupGate() {
       if (!state.started) startApp();
     } else if (user && !user.isAnonymous) {
       signedInNotTeacher = true;
-      document.body.classList.remove("is-teacher");
+      if (!gjestOkt) document.body.classList.remove("is-teacher");
       msg.textContent = `Kontoen ${user.email} har ikke lærertilgang.`;
       signinBtn.textContent = "Logg ut og prøv en annen konto";
+      provGjest();
     } else {
       // Ingen bruker ELLER kun den automatiske anonyme økten (stemme-
       // identitet) — begge betyr «ikke logget inn» for lærer-gaten.
       signedInNotTeacher = false;
-      document.body.classList.remove("is-teacher");
+      if (!gjestOkt) document.body.classList.remove("is-teacher");
       msg.textContent = "";
       signinBtn.textContent = "Logg inn med Google";
+      provGjest();
     }
   });
+  // Gjestekoden kan også skrives inn i sperren etter at siden er lastet.
+  Promise.resolve(window.__pensumGate?.klar).then(provGjest);
 }
 
 // ----------------------------------------------------------------------------
@@ -241,9 +272,10 @@ function startAppInner() {
   initPlanInnsamling();
   // Private notater (v6.58): lærersiden presenterer aldri noe eget lerret,
   // så «aktivt kort» kommer alltid fra knappene (redigerNotatForKort), ikke
-  // fra et åpent presentasjonskort. erLaererNaa er en konstant her — bare
-  // innloggede lærere (TEACHER_EMAILS over) kommer forbi gaten foran siden.
-  initNotater({ erLaererNaa: () => true });
+  // fra et åpent presentasjonskort. Bare innloggede lærere (TEACHER_EMAILS
+  // over) og gjester (v7.56) kommer forbi gaten foran siden, og gjesten får
+  // ikke lese de private notatene.
+  initNotater({ erLaererNaa: () => !gjestOkt });
   // «Ta med i utskriften» i kortenes tittellinje + merket på skriverikonet (v5.56).
   initUtskriftValg({ hentData: () => state });
 
@@ -301,6 +333,7 @@ function startAppInner() {
 
   subscribeSharedData(state, {
     keepPendingTech: true,
+    gjest: gjestOkt,
     // Læreren ser alltid det usjekkede (v6.89, js/felles/sjekket.js).
     laererside: true,
     onArtists: () => {
@@ -329,7 +362,7 @@ function startAppInner() {
       ctx.explore?.contentChanged?.();
       // Overgangen (v7.12): de 13 første plateselskapene får navn og skrivemåter
       // skrevet inn i dokumentene sine. Én gang per sidevisning.
-      migrerPlateselskaper();
+      if (!gjestOkt) migrerPlateselskaper();
       ctx.explore?.renderInstrumenter?.();
       oppdaterOversiktPlateselskaper();
       refreshGenreAdmin();
@@ -370,15 +403,25 @@ function startAppInner() {
     oppdaterOversiktPlateselskaper();
   });
   // Navn fra timen (v5.82): bare læreren kan lese samlingen, og lærersiden
-  // starter først etter innlogging, så abonnementet får aldri avslag.
-  subscribeTimeforslag((liste) => { state.timeforslag = liste; state.timeforslagLoaded = true; refreshDesk(); });
-  // Private notater (v6.50): med i sikkerhetskopien. Er reglene ikke
-  // publisert ennå, blir lista bare tom; resten av lærersiden går som før.
-  subscribeNotater((n) => { state.notater = n || {}; }, () => {});
+  // starter først etter innlogging, så abonnementet får aldri avslag. En gjest
+  // (v7.56) får tomme lister: reglene ville avvist lesingen, og fornavnene er
+  // personopplysninger.
+  if (gjestOkt) {
+    state.timeforslag = [];
+    state.timeforslagLoaded = true;
+  } else {
+    subscribeTimeforslag((liste) => { state.timeforslag = liste; state.timeforslagLoaded = true; refreshDesk(); });
+    // Private notater (v6.50): med i sikkerhetskopien. Er reglene ikke
+    // publisert ennå, blir lista bare tom; resten av lærersiden går som før.
+    subscribeNotater((n) => { state.notater = n || {}; }, () => {});
+  }
   // Slidene (v7.06) ligger i de samme notatene (nøkkel slide:<id>). De leses av slides.js
   // med eget abonnement, så notat-linja over beholder sin form (testet i kildekoden).
   startSlides();
-  subscribePendingEdits((edits) => { state.pendingEdits = edits; renderPendingEditsList(); refreshDesk(); });
+  subscribePendingEdits((edits) => {
+    state.pendingEdits = gjestOkt ? edits.map(skjulStudentdata) : edits;
+    renderPendingEditsList(); refreshDesk();
+  });
 
   // Tegn Skrivebordet med en gang (tomt/nullstilt) så panelet ikke står blankt
   // før første snapshot lander.

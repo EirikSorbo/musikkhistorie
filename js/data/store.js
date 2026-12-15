@@ -14,10 +14,12 @@ import {
   persistentMultipleTabManager,
   collection,
   doc,
-  addDoc,
-  setDoc,
-  updateDoc,
-  deleteDoc,
+  // Skrivefunksjonene får et fs-prefiks: modulen bruker bare de sperrede
+  // utgavene under (gjestevisningen, v7.56).
+  addDoc as fsAddDoc,
+  setDoc as fsSetDoc,
+  updateDoc as fsUpdateDoc,
+  deleteDoc as fsDeleteDoc,
   deleteField,
   getDoc,
   getDocs,
@@ -26,7 +28,7 @@ import {
   arrayRemove,
   serverTimestamp,
   Timestamp,
-  writeBatch,
+  writeBatch as fsWriteBatch,
   query,
   where,
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
@@ -42,7 +44,8 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { initializeAppCheck, ReCaptchaEnterpriseProvider } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app-check.js";
 
-import { firebaseConfig } from "../firebase-config.js";
+import { firebaseConfig, TEACHER_EMAILS } from "../firebase-config.js";
+import { erGjestemodus, GjestFeil, meldBlokkert } from "./gjest.js";
 import { emulatorModus, EMULATOR_KONFIG, EMULATOR_FIRESTORE, EMULATOR_AUTH } from "./emulator.js";
 import { appCheckModus, APP_CHECK_NOKKEL } from "./app-check.js";
 import { isMainGenre, GENEALOGY_MAIN_GENRES, GENEALOGY_META_GENRES, findTreeGenreNode } from "../sjangre/genre-model.js";
@@ -213,6 +216,43 @@ async function ensureAuth() {
 // avvist. Verifisert mot live-Firestore: 0 av 319 artister har slike stemmer.
 export function getClientId() {
   return (AUTH_CONFIGURED ? auth.currentUser?.uid : null) || null;
+}
+
+// ----------------------------------------------------------------------------
+//  SKRIVESPERRE I GJESTEVISNINGEN (v7.56, brukerbestilling 2026-12-15)
+// ----------------------------------------------------------------------------
+//  All skriving i appen går gjennom de fem funksjonene under (addDoc, setDoc,
+//  updateDoc, deleteDoc og writeBatch().commit). I gjestemodus (gjestekoden i
+//  js/gate.js) avvises de før noe sendes, gjesten får en kort beskjed øverst
+//  (js/data/gjest.js), og kallet feiler med GjestFeil. Er læreren innlogget
+//  med Google i samme nettleser, gjelder ikke sperren: da er det læreren som
+//  skriver. Databasereglene avviser uansett skriving fra andre enn læreren;
+//  sperren her gjør at ingenting prøves. Ingen annen modul importerer
+//  skrivefunksjonene fra Firestore (vakttest i tests/unit/gjest.test.js).
+function laererInnlogget() {
+  const u = AUTH_CONFIGURED ? auth.currentUser : null;
+  return !!u && !u.isAnonymous && TEACHER_EMAILS.includes(u.email);
+}
+function skrivesperre() {
+  return erGjestemodus() && !laererInnlogget();
+}
+function sperret(skriv) {
+  return (...args) => {
+    if (skrivesperre()) {
+      meldBlokkert();
+      return Promise.reject(new GjestFeil());
+    }
+    return skriv(...args);
+  };
+}
+const addDoc = sperret(fsAddDoc);
+const setDoc = sperret(fsSetDoc);
+const updateDoc = sperret(fsUpdateDoc);
+const deleteDoc = sperret(fsDeleteDoc);
+function writeBatch(database) {
+  const batch = fsWriteBatch(database);
+  batch.commit = sperret(batch.commit.bind(batch));
+  return batch;
 }
 
 // ----------------------------------------------------------------------------

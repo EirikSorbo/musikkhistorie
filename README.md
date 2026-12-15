@@ -273,6 +273,30 @@ Lim `salt` og `hash` inn i `GATE`-objektet øverst i `js/gate.js`, øk
 (repoet er offentlig), derfor 150 000 PBKDF2-iterasjoner — men frasen betyr
 mest: bruk tre urelaterte ord, aldri et passord du bruker andre steder.
 
+### Gjestekoden (v7.56)
+
+En egen kode for folk du viser appen til. Den slipper gjesten forbi sperren
+og inn i lærervisningen uten innlogging, med et banner øverst:
+
+- **Ingenting lagres.** All skriving går gjennom `js/data/store.js`, som
+  avviser den i gjestemodus og viser «Gjestevisning: endringen ble ikke
+  lagret.» Databasereglene avviser uansett skriving fra andre enn læreren.
+- **Studentenes navn, kommentarer og koder er skjult** (`js/data/gjest.js`).
+  Navn fra timene og de private notatene leses ikke.
+- **Gjesten leser samlepakken** som studentene, ikke samlingene direkte.
+- Logger du inn med Google i samme nettleser, gjelder ikke gjestemodusen.
+
+Gi gjesten lenken `https://historieappen.no/teacher.html?kode=GJESTEKODEN`,
+eller la dem skrive koden i sperren og trykke på lærerikonet. «Avslutt
+gjestevisning» i banneret glemmer koden. Gjestekoden lagres under
+`pensum-gjest`, ikke `pensum-klasse`.
+
+**Bytte gjestekoden** (stenger alle gjestene ute, studentene merker
+ingenting): kjør skriptet over med den nye frasen, lim `salt` og `hash` inn i
+`GJEST`-objektet i `js/gate.js`, øk `GJEST.version`, bump og push. Frasen skal
+aldri stå i repoet. Lenketesten i `tests/e2e/gjest.spec.mjs` kjører bare når
+`GJESTEKODE` er satt i miljøet.
+
 ---
 
 ## Testing

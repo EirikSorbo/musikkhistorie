@@ -315,7 +315,8 @@ test("mottaket: nødbryteren og en ødelagt del gir reserve, også midt i en øk
 
 test("studentsidene leser pakken, læreren og reserven leser direkte", () => {
   const sd = lesJs("shared-data.js");
-  assert.match(sd, /if \(laererside\) \{\n\s*direkte\(\);\n\s*\} else \{\n\s*kilde = "pakke";\n\s*stoppPakke = lyttPakken\(\{/);
+  // En gjest på lærersiden (v7.56) leser pakken som studentene.
+  assert.match(sd, /if \(laererside && !gjest\) \{\n\s*direkte\(\);\n\s*\} else \{\n\s*kilde = "pakke";\n\s*stoppPakke = lyttPakken\(\{/);
   assert.match(sd, /onAuthChange\(\(u\) => \{ if \(erPakkeLaerer\(u\)\) direkte\(\); \}\);/);
   assert.match(sd, /if \(kilde === "direkte"\) return;/, "byttet skjer én gang");
   // Samme mottak og samme oversettelse som de direkte lytterne.
