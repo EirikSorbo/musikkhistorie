@@ -4869,7 +4869,11 @@ body.presentasjon .meta-merke { display: none; }
    innholdskortene fast høyde (.modal-innhold); her står bare spaltene. */
 body:not(.presentasjon) #modal-decade-view .dv-panel :is(p, .rt, .info-text) { max-width: none; }
 body:not(.presentasjon) #modal-decade-view > .modal { display: flex; flex-direction: column; }
-body:not(.presentasjon) #modal-decade-view > .modal > * { flex-shrink: 0; }
+/* width: 100 % (v7.58, brukerønske 2026-12-15): i en flex-kolonne gjør
+   margin-inline: auto (den brede rammen fra 1100 px over) at barna krymper til
+   sitt minste. Tiårsstripa ble 374 px bred, og knappene sto inntil «Tiår».
+   Nå fyller hver del spalten på 944 px, som i de andre innholdskortene. */
+body:not(.presentasjon) #modal-decade-view > .modal > * { flex-shrink: 0; width: 100%; }
 body:not(.presentasjon) #modal-decade-view .dv-nav { margin-top: auto; padding-top: 16px; }
 .dv-panel .kilder { margin-top: 1.2rem; }
 /* Kildene i Teknologi og Samfunn er skjult (v6.18, brukervalg 2026-10-03).
