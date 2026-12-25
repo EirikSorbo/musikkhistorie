@@ -24,6 +24,7 @@ import { initPlanMeny } from "./visning/plan-meny.js";
 import { initPlanInnsamling, samleTikk } from "./visning/plan-innsamling.js";
 import { initYtSpiller } from "./ui/yt-spiller.js";
 import { initVisning, visningTikk } from "./visning/visning.js";
+import { initMineLister } from "./egne/mine-lister.js";
 import { initUtskriftValg, leggTil as leggTilUtskrift, TIL_UTSKRIFT_SVG, UTSKRIFT_HAKE_SVG } from "./utskrift/utskrift-utvalg.js";
 import { aktivtNivaa, settNivaa, vedNivaaEndring, initViktighetsMerke } from "./ui/viktighet.js";
 import { askChoice, melding, modalOpen, modalCloseTop, setupModal } from "./ui/ui-modal.js";
@@ -679,6 +680,8 @@ function init() {
   initVisning();
   // «Ta med i utskriften» i kortenes tittellinje + merket på skriverikonet (v5.56).
   initUtskriftValg({ hentData: () => state });
+  // Mine lister: bokmerket på kortene og i toppmenyen (v7.60), også via ?lister=1.
+  initMineLister();
   // Skriverikonet går rett til utskriften (v6.81, brukerønske 2026-10-13):
   // skuffen med utvalget (v5.76) er tatt bort. Lista, fjerningen og
   // rekkefølgen står på utskriftssiden.

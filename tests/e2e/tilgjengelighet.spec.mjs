@@ -150,6 +150,24 @@ test("infovinduet", async ({ page }, testInfo) => {
   await sjekk(page, testInfo, "infovinduet", { inkluder: id ? `#${id}` : ".modal-backdrop.open" });
 });
 
+test("mine lister: oversikten, én liste og velgeren", async ({ page }, testInfo) => {
+  await forbered(page, { rolle: "teacher" });   // læreren har dem uansett bryter
+  await page.addInitScript(() => localStorage.setItem("pensum-lister", JSON.stringify({ v: 1, lister: [
+    { id: "a", navn: "Uke 39", laget: 1, endret: 1, poster: [{ vis: "artist:muddy", navn: "Muddy Waters", lagt: 1 }, { vis: "artist:borte", navn: "Slettet artist", lagt: 1 }] },
+  ] })));
+  await apne(page, "/index.html?lister=1");
+  await expect(page.locator("#modal-mine-lister")).toHaveClass(/open/);
+  await sjekk(page, testInfo, "mine-lister", { inkluder: "#modal-mine-lister" });
+  await page.locator("#modal-mine-lister .ml-rad").click();
+  await page.locator('#modal-min-liste [data-ml="ut"]').last().click();
+  await expect(page.locator("#modal-min-liste")).toHaveClass(/open/);
+  await sjekk(page, testInfo, "mine-lister-liste", { inkluder: "#modal-min-liste" });
+  await page.locator("#modal-min-liste button.ml-apne").first().click();
+  await page.locator("#modal-detail .liste-knapp").click();
+  await expect(page.locator("#modal-velg-liste")).toHaveClass(/open/);
+  await sjekk(page, testInfo, "mine-lister-velger", { inkluder: "#modal-velg-liste" });
+});
+
 test("forslagsskjemaet", async ({ page }, testInfo) => {
   await forbered(page);
   await apne(page, "/student.html");

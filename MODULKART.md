@@ -5,7 +5,7 @@ Kartet lages av `tools/modulkart.js` og skal ikke redigeres for hånd: endre inn
 i fila og kjør `./bump.sh` (eller `node tools/modulkart.js`). Pre-push-kroken og GitHub
 stopper et kart som ikke stemmer med filene.
 
-133 filer i 11 mapper.
+139 filer i 12 mapper.
 
 | Mappe | Innhold | Filer |
 |---|---|---|
@@ -16,7 +16,8 @@ stopper et kart som ikke stemmer med filene.
 | `js/laerer/` | Lærersiden | 9 |
 | `js/forslag/` | Endringsforslag | 3 |
 | `js/utskrift/` | Utskrift | 2 |
-| `js/ui/` | Byggeklosser for skjermen | 16 |
+| `js/egne/` | Mine lister | 4 |
+| `js/ui/` | Byggeklosser for skjermen | 18 |
 | `js/data/` | Data | 17 |
 | `js/felles/` | Felles hjelpere | 17 |
 | `js/vendor/` | Tredjepart | 1 |
@@ -162,6 +163,17 @@ Utvalget til heftet og heftets oppbygning. Selve siden er js/utskrift.js.
 | `utskrift-modell.js` | UTSKRIFT — ren modell (v5.56) |
 | `utskrift-utvalg.js` | UTSKRIFT — utvalget i nettleseren (v5.56) |
 
+## `js/egne/` Mine lister
+
+Studentenes egne lister over kort og lytteeksempler: modellen, lagringen i nettleseren, bokmerkeknappen og vinduet.
+
+| Fil | Hva den gjør |
+|---|---|
+| `egne-lager.js` | MINE LISTER — lagringen (v7.60) |
+| `egne-modell.js` | MINE LISTER — modellen (v7.60, brukerbestilling 2026-12-25) |
+| `liste-knapp.js` | MINE LISTER — «Legg til i liste» på kortene og radene (v7.60) |
+| `mine-lister.js` | MINE LISTER — vinduet (v7.60) |
+
 ## `js/ui/` Byggeklosser for skjermen
 
 Artistkortene og listene, modalene og meldingsboksene, tidslinjene, teknologikortene, oversikten på lærersiden, skjemadelene og YouTube-spilleren.
@@ -171,7 +183,9 @@ Artistkortene og listene, modalene og meldingsboksene, tidslinjene, teknologikor
 | `artist-skjema.js` | ARTISTSKJEMAET I FEM STEG — ett skjema overalt (v6.96) |
 | `artist-strip.js` | ARTIST-STRIPE — artistens aktive periode som en liten tidslinje på kortet |
 | `format-bar.js` | FORMATLINJE — knappene over tekstfeltene |
+| `hodeknapper.js` | KNAPPER I KORTENES TITTELLINJE — den felles lytteren (v7.60) |
 | `info-vindu.js` | OM APPEN — informasjonsikonet i toppmenyen (v7.33, vindu fra v7.34) |
+| `kvittering.js` | KVITTERING — en kort linje nederst på skjermen (v7.60) |
 | `row-editor.js` | RAD-EDITOR — gjenbrukbare add/collect for verk, musikkeksempler og kilder |
 | `ui-dashboard.js` | UI — OVERSIKT (lærer) |
 | `ui-edit.js` | UI — ENDRINGSFORSLAG (diff-hjelpere) |

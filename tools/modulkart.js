@@ -39,6 +39,8 @@ const MAPPER = [
     "Studentenes forslag til endringer på kortene, og hvilke felter som kan foreslås."],
   ["utskrift", "Utskrift",
     "Utvalget til heftet og heftets oppbygning. Selve siden er js/utskrift.js."],
+  ["egne", "Mine lister",
+    "Studentenes egne lister over kort og lytteeksempler: modellen, lagringen i nettleseren, bokmerkeknappen og vinduet."],
   ["ui", "Byggeklosser for skjermen",
     "Artistkortene og listene, modalene og meldingsboksene, tidslinjene, teknologikortene, oversikten på lærersiden, skjemadelene og YouTube-spilleren."],
   ["data", "Data",

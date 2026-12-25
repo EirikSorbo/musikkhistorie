@@ -10,9 +10,8 @@
 //  Modulen kobler også «Ta med i utskriften»-knappen i kortenes tittellinje
 //  (samme plass som samleøktas plussknapp, js/visning/plan-innsamling.js) og merket
 //  på skriverikonet i toppmenyen. Knappen bæres av modalens data-vis, som
-//  åpnerne setter for hvert lenkbart kort. En MutationObserver følger
-//  åpning (class) og målbytte (data-vis) i alle modaler, også de som lages
-//  etter oppstart, så ingen åpner må vite om knappen.
+//  åpnerne setter for hvert lenkbart kort. js/ui/hodeknapper.js følger
+//  åpning og målbytte i alle modaler, så ingen åpner må vite om knappen.
 //
 //  Selve reglene (hva som kan stå i et hefte, kanonisk form, hva et valg
 //  drar med seg) bor i js/utskrift/utskrift-modell.js, som er DOM-fri og testet.
@@ -27,6 +26,7 @@
 import { kanoniskVis, normaliserUtvalg, normaliserLagret, normaliserTittel, planTilUtvalg, utvidUtvalg, alleUnder } from "./utskrift-modell.js";
 import { isVisible } from "../felles/limits.js";
 import { escapeHtml } from "../felles/util.js";
+import { folgKortene, hoderUten } from "../ui/hodeknapper.js";
 
 const NOKKEL = "pensum-utskrift";
 export const UTSKRIFT_HENDELSE = "pensum:utskrift-endret";
@@ -274,14 +274,11 @@ function oppdaterKnapp(modal) {
   b.setAttribute("aria-pressed", "false");
 }
 
-// Idempotent: bare hoder som kan bære et mål (de har lenkeknappen fra
-// v5.22). Settes inn før samleøktas plussknapp når den finnes, ellers før
-// lenkeknappen, så rekkefølgen i hodet er fast: utskrift, pluss, lenke.
+// Idempotent. Settes inn før listeknappen og samleøktas plussknapp når de
+// finnes, ellers før visningsknappen, så rekkefølgen i hodet er fast:
+// utskrift, liste, pluss, visning.
 function monterKnapper() {
-  document.querySelectorAll(".modal-backdrop .modal-head").forEach((head) => {
-    if (head.querySelector(".utskrift-ta-med")) return;
-    const lenke = head.querySelector(".modal-lenke");
-    if (!lenke) return;
+  for (const head of hoderUten("utskrift-ta-med")) {
     const b = document.createElement("button");
     b.type = "button";
     b.className = "utskrift-ta-med btn ghost small";
@@ -294,24 +291,8 @@ function monterKnapper() {
       veksle(k);
       knappTilstand(b, k);
     });
-    head.insertBefore(b, head.querySelector(".plan-pluss") || lenke);
-  });
-}
-
-let observator = null;
-
-function startObservator() {
-  if (observator || !("MutationObserver" in window)) return;
-  observator = new MutationObserver((mutasjoner) => {
-    for (const m of mutasjoner) {
-      const el = m.target;
-      if (!el.classList?.contains("modal-backdrop")) continue;
-      if (m.attributeName === "class" && !el.classList.contains("open")) continue;
-      monterKnapper();
-      oppdaterKnapp(el);
-    }
-  });
-  observator.observe(document.body, { subtree: true, attributes: true, attributeFilter: ["class", "data-vis"] });
+    head.insertBefore(b, head.querySelector(".liste-knapp, .plan-pluss, .modal-lenke"));
+  }
 }
 
 // Kalles fra sidenes oppstart, etter at modalene er injisert. Sider uten
@@ -322,9 +303,7 @@ export function initUtskriftValg({ hentData: hent = null } = {}) {
   if (hent) hentData = hent;
   if (document.body.dataset.utskriftValg) return;
   document.body.dataset.utskriftValg = "1";
-  monterKnapper();
-  document.querySelectorAll(".modal-backdrop.open").forEach(oppdaterKnapp);
-  startObservator();
+  folgKortene({ monter: monterKnapper, oppdater: oppdaterKnapp });
   oppdaterMerker();
   // Knappen på kortene og radene (v5.69): ett delegert klikk for alle lister,
   // også de som tegnes senere. Radene hopper selv over klikk på knapper, så

@@ -25,6 +25,7 @@ import { initPlanMeny } from "./visning/plan-meny.js";
 import { initPlanInnsamling, samleTikk } from "./visning/plan-innsamling.js";
 import { initYtSpiller } from "./ui/yt-spiller.js";
 import { initVisning, visningTikk } from "./visning/visning.js";
+import { initMineLister } from "./egne/mine-lister.js";
 import { initUtskriftValg } from "./utskrift/utskrift-utvalg.js";
 import { initViktighetsMerke } from "./ui/viktighet.js";
 import { lesVisFraUrl, provVisMaal } from "./utforsk/explore-apne.js";
@@ -99,6 +100,8 @@ export function initTrePage({ render }) {
   initVisning();
   // «Ta med i utskriften» i kortenes tittellinje + merket på skriverikonet (v5.56).
   initUtskriftValg({ hentData: () => state });
+  // Mine lister: bokmerket på kortene og i toppmenyen (v7.60), også via ?lister=1.
+  initMineLister();
   // Merket for viktighetsnivået i toppfeltet (v6.85).
   initViktighetsMerke();
 

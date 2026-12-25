@@ -49,6 +49,7 @@ import {
 } from "./laerer/teacher-content.js";
 import { renderPendingEditsList, setupPendingEditsUi } from "./laerer/teacher-review.js";
 import { initVisning, visningTikk } from "./visning/visning.js";
+import { initMineLister } from "./egne/mine-lister.js";
 import { initPlanMeny } from "./visning/plan-meny.js";
 import { initPlanInnsamling, samleTikk } from "./visning/plan-innsamling.js";
 import { initNotater, redigerNotatForKort } from "./visning/pres-notater.js";
@@ -290,6 +291,8 @@ function startAppInner() {
   initNotater({ erLaererNaa: () => !gjestOkt });
   // «Ta med i utskriften» i kortenes tittellinje + merket på skriverikonet (v5.56).
   initUtskriftValg({ hentData: () => state });
+  // Mine lister: bokmerket på kortene og i toppmenyen (v7.60), også via ?lister=1.
+  initMineLister();
 
   // Tiår-kortet (v6.07, S1) åpner det samme tiårsvinduet som studentene ser;
   // «Rediger» i fanene fører til lærerens tiårsmodal (onDecadeEdit over).

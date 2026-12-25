@@ -75,6 +75,17 @@ Ingen innlogging for studentene – de åpner bare lenken og bidrar.
   rekkefølgen, tøm). Utvalget bor i nettleseren og kan sendes til en annen
   enhet som lenke eller QR-kode. (Midlertidig skjult for studentrollen,
   bryteren `utskrift` i `js/felles/feature-flags.js`.)
+- **Mine lister** (v7.60): studentene samler kort og lytteeksempler i egne
+  lister, med bokmerket i kortenes tittellinje, i spilleren, på artistradene og
+  i spillelistene. Bokmerket i toppmenyen åpner vinduet: lage, gi nytt navn,
+  flytte, ta ut (med Angre) og slette. Listene ligger bare i nettleseren
+  (localStorage `pensum-lister`), aldri i Firestore. «Ta kopi» lagrer dem som
+  en fil, og «Hent fra kopi» fletter dem inn uten å slette noe. En post er en
+  vis-adresse (`artist:<id>`, `yt:<video>`) med navnet ved siden av, så et
+  skjult eller omdøpt kort står igjen som «ikke tilgjengelig nå».
+  `js/egne/egne-lager.js` er det eneste stedet som vet hvor listene ligger.
+  Skjult for studentrollen til læreren slår på «Mine lister» i «Synlig for
+  studentene» (bryteren `egneLister`).
 - **Sanntid**: alle ser endringer umiddelbart (Firebase Firestore).
 - **Lærermodus** (Google-innlogging): Skrivebord med arbeidsflyt-innboks og
   sjekk-fremdrift per innholdskategori, Oversikt over pensumets form og hull,

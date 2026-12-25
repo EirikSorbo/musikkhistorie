@@ -65,6 +65,9 @@ export const SKJUL_I_STUDENTVISNING = {
   // forsiden er tatt bort i v7.52.
   // Skjult til læreren slår det på (brukervalg 2026-10-03).
   fraTimene:            true,
+  // «Mine lister» (v7.60, js/egne/): bokmerket i toppmenyen, på kortene og i
+  // spillelistene (html.skjul-egne-lister). Skjult til læreren slår det på.
+  egneLister:           true,
   // «Bare sjekket innhold» (v6.89): true = det usjekkede er skjult.
   usjekket:             false,
 };
@@ -154,6 +157,7 @@ function brukKlasser() {
   document.documentElement.classList.toggle("skjul-utskrift", SKJUL_I_STUDENTVISNING.utskrift);
   // Visning-ikonet for studentrollen (v7.49) står bare når «Fra timene» er på.
   document.documentElement.classList.toggle("skjul-fra-timene", SKJUL_I_STUDENTVISNING.fraTimene);
+  document.documentElement.classList.toggle("skjul-egne-lister", SKJUL_I_STUDENTVISNING.egneLister);
 }
 
 function brukPaaObjektene() {

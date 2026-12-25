@@ -59,6 +59,7 @@ import { lagreSomTime } from "./lagre-time.js";
 import { grupperPlaner, gruppeNavn, planTelling, referanseFor } from "./gjennomgang-modell.js";
 import { apneGjennomgang, gjennomgangTikk } from "./gjennomgang.js";
 import { apneFraTimene, fraTimeneTikk, erStudentRolle } from "./fra-timene.js";
+import { mineListerTikk } from "../egne/mine-lister.js";
 import { startKopivakt, ulagrede, kopierLastet, vedKopiEndring, slettKopi } from "./visningskopi.js";
 import { erFersk, kopiDato } from "./visningskopi-modell.js";
 
@@ -1009,6 +1010,7 @@ export function visningTikk() {
   oppdaterAktiv();
   gjennomgangTikk();
   fraTimeneTikk();
+  mineListerTikk();
   sporOmKopier();
   const m = document.getElementById(MODAL_ID);
   if (!m?.classList.contains("open")) return;

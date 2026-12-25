@@ -43,6 +43,7 @@ import {
 } from "./ui-helpers.js";
 import { modalOpen, VISNING_SVG } from "./ui-modal.js";
 import { kortUtskriftHtml } from "../utskrift/utskrift-utvalg.js";
+import { listeKnappHtml } from "../egne/liste-knapp.js";
 import { ytMaal, ytSpillelisteUrl, ytSpillelisteIder } from "../visning/presentasjon-modell.js";
 import { wireProposeFoot } from "./ui-edit.js";
 import { etterNivaa, aktivtNivaa, NIVAA_TEKST, viktighetSynlig } from "./viktighet.js";
@@ -101,6 +102,11 @@ export function kortVisHtml(a) {
   return `<button type="button" class="kort-vis" data-action="vis" data-id="${escapeHtml(a.id)}" title="Vis på lerretet" aria-label="Vis ${escapeHtml(a.name)} på lerretet">${VISNING_SVG}</button>`;
 }
 
+// Bokmerket «Legg til i liste» (v7.60), på de samme kortene som utskriften.
+function kortListeHtml(a, valg) {
+  return a && isVisible(a) ? listeKnappHtml({ vis: `artist:${a.id}`, navn: a.name }, valg) : "";
+}
+
 export function renderResultList(el, artists, onSelect) {
   el.className = "result-list";
   if (!artists.length) {
@@ -118,7 +124,7 @@ export function renderResultList(el, artists, onSelect) {
       <span class="result-meta">
         ${tags}
       </span>
-      ${kortUtskriftHtml(a)}${kortPlussHtml(a)}
+      ${kortUtskriftHtml(a)}${kortListeHtml(a)}${kortPlussHtml(a)}
       <span class="result-arrow">›</span>
     </div>`;
   }).join("");
@@ -550,7 +556,7 @@ function artistCard(a, { isTeacher, clientId, linkCtx }) {
         ${!isTeacher ? `<button class="btn ghost small" data-action="showTimeline" data-id="${escapeHtml(a.id)}">Vis i tidslinje</button>` : ""}
         ${!isTeacher ? `<button class="btn ghost small" data-propose-type="artist" data-propose-id="${escapeHtml(a.id)}">Foreslå endring</button>` : ""}
         ${voteBtn}
-        ${kortUtskriftHtml(a, { knapp: true })}
+        <span class="kort-verktoy">${kortUtskriftHtml(a, { knapp: true })}${kortListeHtml(a, { knapp: true })}</span>
       </footer>
       ${teacherBtns}
     </article>
@@ -660,7 +666,7 @@ function buildArtistListRows(list) {
       <span class="result-meta">
         ${years ? `<span class="result-work">${years}</span>` : ""}
       </span>
-      ${kortUtskriftHtml(a)}${kortPlussHtml(a)}
+      ${kortUtskriftHtml(a)}${kortListeHtml(a)}${kortPlussHtml(a)}
     </div>`;
   }).join("");
 }
@@ -830,7 +836,7 @@ function eksempelRader(par, tomTekst) {
     // brukerønske 2026-10-01), som navn og år i artistlista. Sjangerboblen
     // står foran artistnavnet fra v6.35 (brukervalg 2026-10-04), så navnene
     // står på linje helt til høyre.
-    return `<li class="pl-item"><a class="lytt-lenke" href="${escapeHtml(m.url)}" target="_blank" rel="noopener">${sentralMerke(m)}${escapeHtml(m.label || m.url)}${yInfo}</a><span class="pl-hoyre">${rowTag} <span class="pl-artist">${escapeHtml(a.name)}</span></span></li>`;
+    return `<li class="pl-item"><a class="lytt-lenke" href="${escapeHtml(m.url)}" target="_blank" rel="noopener">${sentralMerke(m)}${escapeHtml(m.label || m.url)}${yInfo}</a><span class="pl-hoyre">${rowTag} <span class="pl-artist">${escapeHtml(a.name)}</span></span>${video ? listeKnappHtml({ vis: `yt:${video}`, navn: `${m.label || "Lytteeksempel"} (${a.name})` }) : ""}</li>`;
   });
   if (!items.length) return { total: 0, html: `<p class="muted empty">${escapeHtml(tomTekst)}</p>`, ider: [] };
   return { total: items.length, html: `<ul class="pl-list">${items.join("")}</ul>`, ider };
