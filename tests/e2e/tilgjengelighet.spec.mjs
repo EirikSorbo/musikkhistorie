@@ -19,7 +19,8 @@ import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { writeFileSync, mkdirSync } from "node:fs";
 import { dirname } from "node:path";
-import { såFrø, rydd } from "./frø.mjs";
+import { såFrø, rydd, skrivDok, INNHOLD } from "./frø.mjs";
+import { falskYouTube } from "./falsk-youtube.mjs";
 import { forbered, apne, loggInnSomLaerer } from "./hjelp.mjs";
 
 const NIVAA = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"];
@@ -166,6 +167,32 @@ test("mine lister: oversikten, én liste og velgeren", async ({ page }, testInfo
   await page.locator("#modal-detail .liste-knapp").click();
   await expect(page.locator("#modal-velg-liste")).toHaveClass(/open/);
   await sjekk(page, testInfo, "mine-lister-velger", { inkluder: "#modal-velg-liste" });
+});
+
+test("mine lister: spilleren med kø, en delt liste og timene", async ({ page }, testInfo) => {
+  await falskYouTube(page.context());
+  await skrivDok("content", "synlighet", { ...INNHOLD.synlighet, student: { ...INNHOLD.synlighet.student, egneLister: false, fraTimene: false } });
+  await skrivDok("content", "presentasjoner", { planer: { t1: { tittel: "Bluestimen", dato: "2026-11-12", laget: "2026-11-12T10:00:00.000Z", delt: true, stopp: [{ vis: "artist:muddy" }] } } });
+  await forbered(page);
+  await page.addInitScript(() => localStorage.setItem("pensum-lister", JSON.stringify({ v: 1, lister: [
+    { id: "a", navn: "Låter", laget: 1, endret: 1, poster: [{ vis: "yt:abcdefghijk", navn: "A", lagt: 1 }, { vis: "yt:bbbbbbbbbbb", navn: "B", lagt: 1 }] },
+  ] })));
+  await apne(page, "/index.html?lister=1");
+  await page.locator("#modal-mine-lister .ml-rad").click();
+  await page.locator('#modal-min-liste [data-ml="del"]').click();
+  await sjekk(page, testInfo, "del-liste", { inkluder: ".modal-melding" });
+  const { hash } = new URL(await page.locator(".melding-felt").inputValue());
+  await page.keyboard.press("Escape");
+  await page.locator('#modal-min-liste [data-ml="spill"]').click();
+  await expect(page.locator("#yt-ko-tall")).toHaveText("1 av 2");
+  await sjekk(page, testInfo, "spiller-med-ko", { inkluder: "#modal-yt" });
+  await page.evaluate((h) => { window.location.hash = h; }, hash);
+  await expect(page.locator("#modal-delt-liste")).toHaveClass(/open/);
+  await sjekk(page, testInfo, "delt-liste", { inkluder: "#modal-delt-liste" });
+  await apne(page, "/index.html");
+  await page.locator(".nav [data-visning]").click();
+  await expect(page.locator("[data-lagre-time]")).toBeVisible();
+  await sjekk(page, testInfo, "fra-timene", { inkluder: "#modal-fra-timene" });
 });
 
 test("forslagsskjemaet", async ({ page }, testInfo) => {

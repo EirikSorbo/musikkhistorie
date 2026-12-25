@@ -86,6 +86,14 @@ Ingen innlogging for studentene – de åpner bare lenken og bidrar.
   `js/egne/egne-lager.js` er det eneste stedet som vet hvor listene ligger.
   Skjult for studentrollen til læreren slår på «Mine lister» i «Synlig for
   studentene» (bryteren `egneLister`).
+  En liste kan brukes videre (v7.61). **Spill av** har en egen kø i spilleren,
+  så hver låt starter på sitt tidspunkt. En sperret video hoppes over, og er
+  YouTubes API blokkert, får YouTube resten av lista som kø. **Skriv ut** gjør
+  lista til utvalget på utskrift.html. **Del** lager en lenke som inneholder
+  hele lista (`index.html#liste=…`, `js/egne/egne-lenke.js`), så ingenting
+  lagres hos oss, og mottakeren velger selv om den skal lagres. Lister som gir
+  over 6000 tegn, deles som fil. Bokmerket på en time i «Fra timene» lagrer den
+  som liste.
 - **Sanntid**: alle ser endringer umiddelbart (Firebase Firestore).
 - **Lærermodus** (Google-innlogging): Skrivebord med arbeidsflyt-innboks og
   sjekk-fremdrift per innholdskategori, Oversikt over pensumets form og hull,

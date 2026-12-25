@@ -11,12 +11,19 @@
 //  Kortet åpnes av apneVisning (visning.js) for studentrollen. Ikonet vises
 //  for studentene bare når bryteren «Fra timene» er på (html.skjul-fra-timene,
 //  feature-flags.js), og kortet viser timene på samme vilkår (fraTimeneSynlig).
+//
+//  Bokmerket ved siden av en time lagrer den som en egen liste (v7.61). Det er
+//  fylt når timen er lagret. Klikket tas av js/egne/mine-lister.js.
 // ============================================================================
 
 import { modalOpen, setupModal, initModalHeaders } from "../ui/ui-modal.js";
 import { fraTimeneSynlig, delteTimerNaa, fraTimeneRaderHtml, antallKort } from "../utforsk/explore-timer.js";
 import { gjennomgangLenke } from "./presentasjon-modell.js";
 import { getState } from "../data/app-state.js";
+import { bokmerkeSvg } from "../egne/liste-knapp.js";
+import { lesLister } from "../egne/egne-lager.js";
+import { finnFra } from "../egne/egne-modell.js";
+import { escapeHtml } from "../felles/util.js";
 
 const MODAL_ID = "modal-fra-timene";
 
@@ -46,13 +53,19 @@ function byggModal() {
   return m;
 }
 
+function lagreKnapp(t) {
+  const lagret = !!finnFra(lesLister(), `time:${t.id}`);
+  const tekst = lagret ? "Lagret i Mine lister" : "Lagre som liste";
+  return `<button type="button" class="kort-liste${lagret ? " er-med" : ""}" data-lagre-time="${escapeHtml(t.id)}" title="${tekst}" aria-label="${escapeHtml(t.tittel)}: ${tekst}">${bokmerkeSvg(lagret)}</button>`;
+}
+
 function tegn() {
   const el = document.getElementById("ft-liste");
   if (!el) return;
   // Slidene er lærerens: en time med bare slides har ingenting å gå gjennom.
   const timer = fraTimeneSynlig() ? delteTimerNaa().filter((t) => antallKort(t) > 0) : [];
   const html = timer.length
-    ? fraTimeneRaderHtml(timer, (t) => gjennomgangLenke(t.id))
+    ? fraTimeneRaderHtml(timer, (t) => gjennomgangLenke(t.id), lagreKnapp)
     : `<p class="muted ft-tom">${getState().contentLoaded ? "Ingen timer er delt ennå." : "Henter timene …"}</p>`;
   if (el.innerHTML !== html) el.innerHTML = html;
 }

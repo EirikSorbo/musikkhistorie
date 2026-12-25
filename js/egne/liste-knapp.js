@@ -25,6 +25,7 @@ const BOKMERKE_STI = '<path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4.5L5 21V4a1 1 0 0 1 
 const svg = (fyll) => `<svg width="16" height="16" viewBox="0 0 24 24" fill="${fyll}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${BOKMERKE_STI}</svg>`;
 const BOKMERKE_SVG = svg("none");
 const BOKMERKE_FYLT_SVG = svg("currentColor");
+export const bokmerkeSvg = (fylt) => (fylt ? BOKMERKE_FYLT_SVG : BOKMERKE_SVG);
 
 const TITTEL_UTEN = "Legg til i liste";
 const TITTEL_IKKE = "Kan ikke ligge i en liste. Bare kort, tiår, sider og lytteeksempler kan lagres.";
@@ -107,7 +108,7 @@ function sporHvilken(post) {
   });
 }
 
-const ulagret = (tekst, lagret) => (lagret ? tekst : `${tekst}, men nettleseren lagrer ikke listene`);
+export const ulagret = (tekst, lagret) => (lagret ? tekst : `${tekst}, men nettleseren lagrer ikke listene`);
 
 // Spør om navnet og lager lista, eventuelt med et kort i. Gir id-en, eller null.
 export async function nyListe(post = null) {
@@ -193,7 +194,7 @@ export function initListeKnapp({ navn }) {
   folgKortene({ monter, oppdater });
   // Radene og kortene hopper selv over klikk på knapper, så kortet åpnes ikke.
   document.addEventListener("click", (e) => {
-    const b = e.target.closest?.(".kort-liste");
+    const b = e.target.closest?.(".kort-liste[data-liste-vis]");
     if (!b) return;
     e.preventDefault();
     e.stopPropagation();

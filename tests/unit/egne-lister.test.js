@@ -6,7 +6,9 @@ import { readFileSync } from "node:fs";
 import {
   tomt, listeVis, normaliserLister, lagListe, giNavn, slettListe, leggTil, fjern, flytt, finnListe, sortert,
   listerMed, tallTekst, kopiTekst, kopiFilnavn, lesKopi, flett, LISTE_MAKS, POST_MAKS, NAVN_MAKS, KOPI_TYPE,
+  leggInnListe, finnFra,
 } from "../../js/egne/egne-modell.js";
+import { listeLenke, erListeLenke, lesListeLenke, LENKE_MAKS } from "../../js/egne/egne-lenke.js";
 import { UTSKRIFT_TYPER } from "../../js/utskrift/utskrift-modell.js";
 
 const les = (f) => readFileSync(new URL(`../../${f}`, import.meta.url), "utf8");
@@ -177,6 +179,83 @@ test("lagringen: hver endring leser det nyeste, og sperret lagring går i minnet
   assert.deepEqual([...lager.keys()], [], "slett alt tar også det som var lagt til side");
   delete globalThis.localStorage;
   delete globalThis.document;
+});
+
+// --- deling (v7.61) ----------------------------------------------------------
+
+const SIDE = "https://eksempel.no/index.html";
+const hashen = (url) => new URL(url).hash;
+// En lenke laget for hånd, med hva som helst i.
+async function egenLenke(innhold) {
+  const tekst = typeof innhold === "string" ? innhold : JSON.stringify(innhold);
+  const strom = new Blob([tekst]).stream().pipeThrough(new CompressionStream("deflate"));
+  return `#liste=${Buffer.from(await new Response(strom).arrayBuffer()).toString("base64url")}`;
+}
+
+test("lenka: lista kommer fram med navn og rekkefølge, og alt står etter #", async () => {
+  let { data, id } = lagListe(tomt(), "Uke 39: «blått» & æøå 🎷", 1000);
+  for (const [vis, navn] of [["artist:a", "Bo Diddley"], ["yt:abcdefghijk", "Låt (Artist)"], ["sjanger:R&B / Soul", "R&B / Soul"]]) {
+    data = leggTil(data, id, { vis, navn }, { naa: 1000 }).data;
+  }
+  const url = await listeLenke(finnListe(data, id), SIDE);
+  assert.match(url, /^https:\/\/eksempel\.no\/index\.html#liste=[A-Za-z0-9_-]+$/, "alt står etter #, som ikke sendes til serveren");
+  assert.equal(erListeLenke(hashen(url)), true);
+  const { liste } = await lesListeLenke(hashen(url));
+  assert.equal(liste.navn, "Uke 39: «blått» & æøå 🎷");
+  assert.deepEqual(liste.poster.map((p) => [p.vis, p.navn]), [["artist:a", "Bo Diddley"], ["yt:abcdefghijk", "Låt (Artist)"], ["sjanger:R&B / Soul", "R&B / Soul"]]);
+  assert.equal(liste.fra, id);
+});
+
+test("lagt inn fra en lenke: ny id, og den som har lista fra før, blir kjent igjen", async () => {
+  const { data, id } = medPoster("artist:a", "artist:b");
+  const { liste } = await lesListeLenke(hashen(await listeLenke(finnListe(data, id), SIDE)));
+  assert.equal(finnFra(data, liste.fra).id, id, "avsenderen har den alt");
+  assert.equal(finnFra(tomt(), liste.fra), null);
+  const inn = leggInnListe(tomt(), liste, 5000);
+  assert.notEqual(inn.id, id);
+  const l = finnListe(inn.data, inn.id);
+  assert.deepEqual([l.laget, l.endret, l.poster[0].lagt], [5000, 5000, 5000]);
+  assert.equal(finnFra(inn.data, id).id, inn.id);
+  // Deles den videre, er opphavet det samme.
+  assert.equal((await lesListeLenke(hashen(await listeLenke(l, SIDE)))).liste.fra, id);
+  // Opphavet overlever lagringen, og en vilkårlig tekst slipper ikke inn der.
+  assert.equal(normaliserLister(JSON.parse(JSON.stringify(inn.data))).lister[0].fra, id);
+  assert.equal(normaliserLister({ lister: [{ id: "x", fra: "<b>" }] }).lister[0].fra, undefined);
+  assert.equal(finnFra(data, null), null);
+  let full = tomt();
+  for (let i = 0; i < LISTE_MAKS; i++) full = lagListe(full, `L${i}`).data;
+  assert.equal(leggInnListe(full, liste).id, null);
+});
+
+test("lenka: vanlige lister får plass, og en som er for lang, gir null", async () => {
+  const tilfeldig = (n) => Buffer.from(globalThis.crypto.getRandomValues(new Uint8Array(n))).toString("base64url").replace(/[-_]/g, "x");
+  const stor = (n) => ({ id: "a", navn: "Stor", poster: Array.from({ length: n }, (_, i) => ({ vis: `artist:${tilfeldig(15)}`, navn: `Fornavn${i} Etternavn` })) });
+  const hundre = await listeLenke(stor(100), SIDE);
+  assert.ok(hundre && hundre.length <= LENKE_MAKS, "100 kort går i en lenke");
+  assert.equal(await listeLenke(stor(500), SIDE), null);
+});
+
+test("ødelagte og ondsinnede lenker: feil med forklaring, og bare gyldige adresser slipper inn", async () => {
+  const hel = hashen(await listeLenke(finnListe(...Object.values(medPoster("artist:a", "artist:b"))), SIDE));
+  for (const h of ["#liste=", "#liste=abc", "#liste=%%%", hel.slice(0, -6), await egenLenke("ikke json"), `#liste=${"A".repeat(30000)}`]) {
+    assert.match((await lesListeLenke(h)).feil, /ødelagt eller ikke hel/, h.slice(0, 40));
+  }
+  assert.equal(erListeLenke("#innstillinger"), false);
+  assert.equal(erListeLenke(""), false);
+  // Pakker seg ut til 20 MB: stoppes før det er lest.
+  assert.match((await lesListeLenke(await egenLenke(" ".repeat(20_000_000)))).feil, /ødelagt/);
+  assert.match((await lesListeLenke(await egenLenke({ v: 1, n: "Tom", p: [["varmekart", "x"]] }))).feil, /ingen kort/);
+  assert.match((await lesListeLenke(await egenLenke({ v: 2, n: "Ny", p: [["artist:a", "A"]] }))).feil, /nyere utgave/);
+  assert.match((await lesListeLenke(await egenLenke("null"))).feil, /ingen kort/);
+  const { liste } = await lesListeLenke(await egenLenke({ v: 1, i: "<img>", n: ["x"], p: [["javascript:alert(1)", "a"], ["artist:a", "<img src=x onerror=alert(1)>"], ["artist:a", "to ganger"], 7, null] }));
+  assert.deepEqual(liste.poster.map((p) => p.vis), ["artist:a"]);
+  assert.equal(liste.fra, null);
+});
+
+test("fila med én liste heter det samme som lista", () => {
+  const naa = new Date(2026, 11, 5).getTime();
+  assert.equal(kopiFilnavn(naa, "Uke 39: Blått & grønt"), "uke-39-blått-grønt-2026-12-05.json");
+  assert.equal(kopiFilnavn(naa, "🎷"), "liste-2026-12-05.json");
 });
 
 // --- koblingen til sidene ---------------------------------------------------

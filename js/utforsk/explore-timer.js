@@ -118,12 +118,13 @@ export function openTime(planId) {
 export const antallKort = (plan) => (plan.stopp || []).filter((st) => !erSlideVis(st.vis)).length;
 
 // Radene i kortet bak Visning-ikonet (v7.49), nyeste time først. Hver rad
-// er en lenke til `lenke(time)`, gjennomgangen av timen.
-export function fraTimeneRaderHtml(timer, lenke) {
-  return timer.map((t) => `<a class="sj-rad" href="${escapeHtml(lenke(t))}" data-time-id="${escapeHtml(t.id)}">
+// er en lenke til `lenke(time)`, gjennomgangen av timen. `knapp(time)` (v7.61)
+// er en knapp ved siden av lenka.
+export function fraTimeneRaderHtml(timer, lenke, knapp) {
+  return timer.map((t) => `<div class="ft-rad"><a class="sj-rad" href="${escapeHtml(lenke(t))}" data-time-id="${escapeHtml(t.id)}">
     <span class="sj-rad-navn">${escapeHtml(t.tittel)}${t.dato ? `<span class="sj-rad-aar">${escapeHtml(datoTekst(t.dato))}</span>` : ""}</span>
     <span class="sj-rad-aar">${antallKort(t)} kort</span>
-  </a>`).join("");
+  </a>${knapp(t)}</div>`).join("");
 }
 
 // Lytt får en bolk «Fra timene» (spillelista fra hver time) når de er synlige.

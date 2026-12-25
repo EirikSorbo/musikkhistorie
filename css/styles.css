@@ -4162,6 +4162,10 @@ body.presentasjon.pres-meny-skjult #pres-bar { display: none; }
    åpnes etterpå til bildet er svart, uten å ta imot klikk. */
 #modal-yt.yt-uttoning { display: flex; pointer-events: none; z-index: var(--z-modal-fade); }
 .yt-reserve { margin: 10px 0 0; font-size: 0.85rem; }
+/* Køen fra en egen liste (v7.61): forrige, «3 av 24», neste, og hva som kommer. */
+.yt-ko { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 12px; font-size: 0.9rem; }
+.yt-ko[hidden], #modal-yt.yt-kino .yt-ko { display: none; }
+.yt-ko-etter { flex: 1 1 12rem; min-width: 0; font-size: 0.85rem; overflow-wrap: anywhere; }
 /* YouTube nekter avspilling i appen (v5.77): tydelig melding med reserven som knapp. */
 .yt-feil { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 12px 0 0; padding: 10px 12px; border: 1px solid var(--line-strong); border-left: 4px solid var(--warn); border-radius: var(--radius-m); background: var(--surface-2); font-size: 0.9rem; }
 .yt-feil[hidden] { display: none; }
@@ -4775,6 +4779,8 @@ body.presentasjon .meta-merke { display: none; }
    forsiden er borte fra v7.52). Radene er lenker. */
 .fra-timene-liste { display: flex; flex-direction: column; }
 .fra-timene-liste .sj-rad { padding: 6px 4px; }
+.ft-rad { display: flex; align-items: center; }
+.ft-rad .sj-rad { flex: 1; min-width: 0; min-height: 32px; margin-right: 0; }
 .modal.modal-fra-timene { max-width: 560px; }
 .ft-ingress { margin: 0 0 1rem; font-size: 0.9rem; color: var(--muted); }
 .modal-fra-timene a.sj-rad { text-decoration: none; }
@@ -5029,13 +5035,13 @@ body.presentasjon:not(.pres-gjennomgang) :is(.liste-knapp, .kort-liste) { displa
 .kort-verktoy { display: inline-flex; gap: 8px; margin-left: auto; }
 .card-foot .kort-liste { color: var(--muted); }
 .card-foot .kort-liste:hover, .card-foot .kort-liste.er-med { color: var(--accent-2); border-color: var(--accent-2); }
-:is(.result-row, .pl-item) .kort-liste {
+:is(.result-row, .pl-item, .ft-rad) .kort-liste {
   display: inline-flex; align-items: center; justify-content: center; flex: none;
   width: 28px; height: 28px; padding: 0; margin-left: 8px;
   border-radius: 50%; border: 1px solid var(--line-strong); background: var(--surface);
   color: var(--muted); cursor: pointer;
 }
-:is(.result-row, .pl-item) .kort-liste:hover, :is(.result-row, .pl-item) .kort-liste.er-med { border-color: var(--accent-2); color: var(--accent-2); }
+:is(.result-row, .pl-item, .ft-rad) .kort-liste:hover, :is(.result-row, .pl-item, .ft-rad) .kort-liste.er-med { border-color: var(--accent-2); color: var(--accent-2); }
 .result-row .kort-liste + .kort-pluss { margin-left: 8px; }
 .pl-item .kort-liste { align-self: center; margin-left: 0; }
 
@@ -5092,7 +5098,7 @@ button.ml-apne:hover .ml-navn { color: var(--accent-2); }
 /* Kvitteringen (js/ui/kvittering.js): kort linje nederst, over kortene. */
 #kvittering {
   position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom, 0px)); transform: translate(-50%, 12px);
-  z-index: var(--z-tooltip); max-width: min(90vw, 460px); padding: 10px 16px;
+  z-index: var(--z-tooltip); width: max-content; max-width: min(90vw, 460px); padding: 10px 16px; box-sizing: border-box;
   border-radius: var(--radius-s); background: var(--ink); color: var(--white); font-size: 0.9rem; line-height: 1.4;
   opacity: 0; pointer-events: none; transition: opacity 0.18s, transform 0.18s;
 }

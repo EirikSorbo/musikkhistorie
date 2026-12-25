@@ -187,6 +187,16 @@ export function settFraPlan(plan, artister, planId = "", { erstatt = true } = {}
   return lagreUtvalg(u);
 }
 
+// En egen liste som utvalg («Skriv ut» i Mine lister, v7.61): listas navn og
+// rekkefølge. Lytteeksemplene står som seg selv i lyttelista, ikke som artisten.
+export function settFraListe(navn, vis) {
+  const u = tomt();
+  u.valg = normaliserUtvalg(vis);
+  u.tittel = normaliserTittel(navn);
+  u.form.rekkefolge = "valgt";
+  return lagreUtvalg(u);
+}
+
 // ----------------------------------------------------------------------------
 //  Merket på skriverikonet
 // ----------------------------------------------------------------------------

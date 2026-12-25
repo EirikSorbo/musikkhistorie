@@ -661,7 +661,7 @@ test("finpussen er koblet: rader på artistkortet, skalerende tidslinje, kort si
   // utgangen venter ett tikk, så neste lytteeksempel beholder den.
   assert.match(spiller, /const side = document\.documentElement;\n\s*if \(paa && !document\.fullscreenElement && side\.requestFullscreen\)/);
   assert.match(spiller, /if \(!egenFullskjerm \|\| erKino\(m\)\) return;/);
-  assert.match(spiller, /onError: \(e\) => \{\n\s*if \(!\[100, 101, 150, 153\]\.includes\(e\?\.data\)\) return;/, "funn 36");
+  assert.match(spiller, /onError: \(e\) => \{\n\s*if \(koeFeil\(e\?\.data\)\) return;\n\s*if \(!\[100, 101, 150, 153\]\.includes\(e\?\.data\)\) return;/, "funn 36");
   assert.match(spiller, /document\.activeElement\?\.id === "yt-iframe"/, "funn 10: fokus tilbake fra iframen");
   assert.match(spiller, /function lukkSpiller\(\) \{\n\s*const m = document\.getElementById\("modal-yt"\);\n\s*if \(m\) forlatEgenFullskjerm\(m\);/);
   assert.match(css, /body\.presentasjon #modal-yt\.yt-kino > \.modal\.modal-yt-boks \{[^}]*max-width: none;/);

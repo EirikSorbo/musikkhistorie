@@ -679,6 +679,23 @@ export function sporTekst(tekst, verdi = "", { tittel = "", ok = "OK", avbryt = 
   ] });
 }
 
+// En lenke å dele (v7.61): knappen kopierer den, og feltet viser den. true når
+// lenka ligger på utklippstavla. Er tavla sperret, vises den for kopiering for hånd.
+export async function delLenke(tekst, url, { tittel = "" } = {}) {
+  const kopier = await dialogBoks({ tittel, tekst, felt: { verdi: url, lesbar: true }, avbrytVerdi: false, knapper: [
+    { tekst: "Lukk", verdi: false, klasse: "ghost" },
+    { tekst: "Kopier lenke", verdi: true, klasse: "primary", hoved: true },
+  ] });
+  if (!kopier) return false;
+  try {
+    await kopierTilUtklipp(url);
+    return true;
+  } catch (e) {
+    visLenke("Kopier lenken:", url);
+    return false;
+  }
+}
+
 // En lenke som må kopieres for hånd (utklippstavla er sperret): feltet er
 // skrivebeskyttet og merket, så Cmd/Ctrl+C holder.
 export function visLenke(tekst, url) {

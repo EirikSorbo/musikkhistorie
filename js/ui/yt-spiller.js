@@ -41,6 +41,10 @@ import { safeUrl } from "../felles/util.js";
 // første («Spill alle lytteeksemplene» på oversiktskortet).
 let naa = { video: null, list: null, start: null, kø: [] };
 
+// Appens egen kø (v7.61, «Spill av» i en egen liste): { poster: [{ video,
+// start, tittel }], i, hosYt, tid, forlatt, spilte }. Se «EGEN KØ» under.
+let koe = null;
+
 function ytModal() {
   let m = document.getElementById("modal-yt");
   if (m) return m;
@@ -54,6 +58,12 @@ function ytModal() {
       <button class="modal-close btn ghost small">✕</button>
     </div>
     <div class="yt-ramme" id="yt-ramme"></div>
+    <div class="yt-ko" id="yt-ko" hidden>
+      <button type="button" class="btn ghost small" id="yt-ko-forrige">Forrige</button>
+      <span id="yt-ko-tall" role="status"></span>
+      <button type="button" class="btn ghost small" id="yt-ko-neste">Neste</button>
+      <span class="muted yt-ko-etter" id="yt-ko-etter"></span>
+    </div>
     <div class="yt-tidrad">
       <label for="yt-tid">Start fra</label>
       <input type="text" id="yt-tid" inputmode="numeric" autocomplete="off"
@@ -81,6 +91,10 @@ function ytModal() {
     return true;
   };
   wireTidrad(m);
+  m.querySelector("#yt-ko-forrige").addEventListener("click", () => spillNr(koe?.i - 1));
+  m.querySelector("#yt-ko-neste").addEventListener("click", () => spillNr(koe?.i + 1));
+  // Åpnes en sperret video på YouTube, skal ikke køen gå videre bak ryggen.
+  m.querySelector("#yt-feil-lenke").addEventListener("click", () => clearTimeout(koe?.tid));
   m.querySelector("#yt-kino-knapp").addEventListener("click", () =>
     settKino(m, !m.classList.contains("yt-kino")));
   // Går brukeren ut av fullskjerm selv (Esc), er den ikke lenger vår å forlate.
@@ -269,7 +283,9 @@ async function lastIframe() {
   const YT = await Promise.race([lastYtApi(), new Promise((r) => setTimeout(() => r(null), 1500))]);
   if (gen !== toning.gen) return;   // lukket, eller et annet klipp åpnet i mellomtiden
   toning.aktiv = !!YT?.Player;
-  const src = ytEmbedUrl(ytWatchUrl(naa.video, naa.list), { start: naa.start, jsapi: true, kø: naa.kø, autoplay: !toning.aktiv });
+  if (koe) koe.hosYt = !toning.aktiv;
+  const kø = koe?.hosYt ? koe.poster.slice(koe.i + 1).map((p) => p.video) : naa.kø;
+  const src = ytEmbedUrl(ytWatchUrl(naa.video, naa.list), { start: naa.start, jsapi: true, kø, autoplay: !toning.aktiv });
   ramme.innerHTML = `<iframe id="yt-iframe" title="YouTube-avspilling" src="${src}"
     allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>
     <div class="yt-svart" id="yt-svart" aria-hidden="true"${toning.aktiv ? ' style="opacity:1"' : ""}></div>`;
@@ -281,6 +297,102 @@ async function lastIframe() {
     }, 4000);
   }
   bindSpiller();
+}
+
+// ----------------------------------------------------------------------------
+//  EGEN KØ (v7.61). YouTubes egen kø («playlist» i adressen, brukt av «Spill
+//  alle») mister starttidspunktene, og de fleste lytteeksemplene har et. En
+//  egen liste spilles derfor herfra: når en video er slutt, eller ikke kan
+//  spilles her, starter neste på sitt tidspunkt. Neste video lastes i samme
+//  spiller (loadVideoById), siden iPhone bare lar en ramme brukeren alt har
+//  startet, spille videre av seg selv.
+//
+//  Uten iframe-API-et (blokkert på noen skolenett) vet ikke appen når en video
+//  er slutt. Da får YouTube resten av lista som kø (`hosYt`), uten
+//  starttidspunkt. Kommer API-et senere, følger teller og tittel YouTube.
+// ----------------------------------------------------------------------------
+
+const KO_FEIL_MS = 5000;
+
+function glemKoe() {
+  clearTimeout(koe?.tid);
+  koe = null;
+}
+
+function settNr(i) {
+  const p = koe.poster[i];
+  koe.forlatt = naa.video;
+  koe.i = i;
+  naa = { video: p.video, list: null, start: p.start || null, kø: [] };
+  document.getElementById("yt-tittel").textContent = p.tittel;
+  oppdaterMaal();
+  tegnKoe();
+}
+
+function tegnKoe() {
+  const el = document.getElementById("yt-ko");
+  if (!el) return;
+  el.hidden = !koe;
+  if (!koe) return;
+  const forrige = el.querySelector("#yt-ko-forrige"), neste = el.querySelector("#yt-ko-neste");
+  const fokus = document.activeElement;
+  forrige.disabled = koe.i === 0;
+  neste.disabled = koe.i === koe.poster.length - 1;
+  // Ble knappen som hadde fokus, slått av (første eller siste), tar den andre over.
+  if (fokus === forrige && forrige.disabled) neste.focus();
+  else if (fokus === neste && neste.disabled) forrige.focus();
+  el.querySelector("#yt-ko-tall").textContent = `${koe.i + 1} av ${koe.poster.length}`;
+  const etter = koe.poster[koe.i + 1];
+  el.querySelector("#yt-ko-etter").textContent = etter ? `Deretter: ${etter.tittel}` : "Siste i lista";
+}
+
+function spillNr(i) {
+  if (!koe?.poster[i]) return;
+  clearTimeout(koe.tid);
+  settNr(i);
+  if (koe.hosYt || !toning.aktiv || !spillerKlar || !spiller?.loadVideoById) { lastIframe(); return; }
+  visFeil(null);
+  tonUt(150);
+  try { spiller.loadVideoById({ videoId: naa.video, startSeconds: naa.start || 0 }); } catch (e) { lastIframe(); return; }
+  // Nekter nettleseren å starte neste av seg selv, skal YouTubes
+  // avspillingsknapp synes (som i startMedToning).
+  const k = koe;
+  setTimeout(() => {
+    if (koe !== k || k.i !== i) return;
+    let tilstand = -1;
+    try { tilstand = spiller.getPlayerState(); } catch (e) {}
+    if (tilstand !== 1 && tilstand !== 3) settSvart(0, 300);
+  }, 1500);
+}
+
+// Spilleren meldte ny tilstand. true når køen gikk videre.
+function koeTilstand(tilstand) {
+  if (!koe) return false;
+  if (tilstand === 1) {
+    let id = null;
+    try { id = spiller.getVideoData()?.video_id || null; } catch (e) {}
+    const i = koe.hosYt ? koe.poster.findIndex((p) => p.video === id) : -1;
+    if (i !== -1 && i !== koe.i) settNr(i);
+    if (id !== koe.forlatt) koe.spilte = koe.i;
+    return false;
+  }
+  // «Slutt» gjelder bare når denne videoen har spilt: YouTube kan melde den
+  // forrige som slutt en gang til mens neste lastes, og da ville en hoppes over.
+  if (tilstand !== 0 || koe.hosYt || koe.spilte !== koe.i || !koe.poster[koe.i + 1]) return false;
+  spillNr(koe.i + 1);
+  return true;
+}
+
+// Videoen kan ikke spilles: si fra, og gå videre etter noen sekunder. false
+// uten kø eller på den siste, som får den vanlige meldingen.
+function koeFeil(kode) {
+  if (!koe?.poster[koe.i + 1]) return false;
+  const k = koe, neste = koe.i + 1;
+  settSvart(0, 0);   // YouTubes egen feilmelding skal synes
+  visFeil(kode ?? 0, " Går videre til neste om litt.");
+  clearTimeout(k.tid);
+  k.tid = setTimeout(() => { if (koe === k) spillNr(neste); }, KO_FEIL_MS);
+  return true;
 }
 
 // ----------------------------------------------------------------------------
@@ -424,6 +536,7 @@ function startMedToning() {
 // lukkes som vanlig og står synlig til bildet er svart. Ellers fjernes
 // spilleren med én gang, som før.
 function lukkMedToning(m) {
+  glemKoe();
   let igang = false;
   try { igang = toning.aktiv && spillerKlar && [1, 3].includes(spiller.getPlayerState()); } catch (e) {}
   if (!igang) { lukkSpiller(); return; }
@@ -446,10 +559,10 @@ const FEIL_TEKST = {
   153: "Videoen kan ikke spilles her.",
 };
 
-function visFeil(kode) {
+function visFeil(kode, tillegg = "") {
   const boks = document.getElementById("yt-feil");
   if (!boks) return;
-  const tekst = kode == null ? "" : FEIL_TEKST[kode] || "Videoen kan ikke spilles her.";
+  const tekst = kode == null ? "" : (FEIL_TEKST[kode] || "Videoen kan ikke spilles her.") + tillegg;
   boks.hidden = !tekst;
   const el = boks.querySelector("#yt-feil-tekst");
   if (el) el.textContent = tekst;
@@ -469,6 +582,7 @@ async function bindSpiller() {
           if (toning.aktiv) startMedToning();
         },
         onStateChange: (e) => {
+          if (koeTilstand(e?.data)) return;
           if (!toning.aktiv || toning.lukker) return;
           if (e?.data === 1) {
             let id = null;
@@ -491,6 +605,7 @@ async function bindSpiller() {
         // av kino, så «Åpne på YouTube» synes, og gi lenka fokus, så Enter
         // fra klikkeren åpner videoen (audit v5.42 funn 36).
         onError: (e) => {
+          if (koeFeil(e?.data)) return;
           if (![100, 101, 150, 153].includes(e?.data)) return;
           const m = document.getElementById("modal-yt");
           if (!m) return;
@@ -568,11 +683,15 @@ export function veksleYtAvspilling() {
 // Åpner spilleren for en YouTube-lenke. Returnerer false når lenka ikke kan
 // bygges inn (søkelenker o.l.) — kalleren lar den da åpne i ny fane som før.
 // `kø` (v5.74): flere video-ID-er som spilles etter den første, i rekkefølge.
-export function apneYtSpiller(url, tittel, { start = null, kø = [] } = {}) {
+// `poster` (v7.61) er appens egen kø, se apneYtKoe.
+export function apneYtSpiller(url, tittel, { start = null, kø = [], poster = null } = {}) {
   const maal = ytMaal(url);
   if (!maal) return false;
   const m = ytModal();
   naa = { video: maal.video, list: maal.list, start: start != null ? start : maal.start, kø: Array.isArray(kø) ? kø : [] };
+  glemKoe();
+  if (poster) koe = { poster, i: 0, hosYt: false, tid: null, forlatt: null, spilte: -1 };
+  tegnKoe();
   m.querySelector("#yt-tittel").textContent = tittel || "Avspilling";
   // Tidsraden gjelder én video; en ren spilleliste har ingenting å feste den til.
   m.querySelector(".yt-tidrad").hidden = !naa.video;
@@ -586,6 +705,14 @@ export function apneYtSpiller(url, tittel, { start = null, kø = [] } = {}) {
   settKino(m, erPresentasjon());
   if (erPresentasjon()) m.querySelector(".modal")?.focus();
   return true;
+}
+
+// Spiller flere videoer etter hverandre, hver fra sitt starttidspunkt:
+// [{ video, start, tittel }]. Én video spilles som ellers, uten køraden.
+export function apneYtKoe(poster) {
+  const [p] = poster;
+  if (!p) return false;
+  return apneYtSpiller(ytWatchUrl(p.video, null, p.start), p.tittel, { start: p.start, poster: poster.length > 1 ? poster : null });
 }
 
 let koblet = false;

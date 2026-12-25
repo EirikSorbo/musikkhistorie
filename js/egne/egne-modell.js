@@ -5,8 +5,12 @@
 //  annet som kan stå i heftet. Ren modul uten DOM og lagring (Node-testbar).
 //  Alle funksjonene gir et nytt objekt og rører ikke det de får inn.
 //
-//    { v: 1, lister: [ { id, navn, laget, endret,
+//    { v: 1, lister: [ { id, navn, laget, endret, fra?,
 //                        poster: [ { vis, navn, lagt } ] } ] }
+//
+//  `fra` (v7.61) er hvor lista kom fra: id-en til lista den er en kopi av
+//  (delt med lenke), eller «time:<id>» for en lagret time. Den gjør at samme
+//  lenke eller time ikke blir til to lister ved et uhell.
 //
 //  En post er en vis-adresse («artist:<id>», «yt:<video>»), samme format som
 //  kjøreplanene og heftet, så et rettet kort også er rettet i lista. Navnet
@@ -28,6 +32,7 @@ export const LISTE_MAKS = 200;
 export const POST_MAKS = 500;
 export const NAVN_MAKS = 80;
 const POSTNAVN_MAKS = 200;
+const FRA_OK = /^[\w:.-]{1,120}$/;
 
 export const tomt = () => ({ v: FORMAT, lister: [] });
 
@@ -70,13 +75,15 @@ export function normaliserLister(raa) {
     if (!id || ider.has(id)) continue;
     ider.add(id);
     const laget = tid(l.laget);
-    lister.push({
+    const liste = {
       id,
       navn: normaliserNavn(l.navn) || "Uten navn",
       laget,
       endret: tid(l.endret) || laget,
       poster: normaliserPoster(l.poster),
-    });
+    };
+    if (typeof l.fra === "string" && FRA_OK.test(l.fra)) liste.fra = l.fra;
+    lister.push(liste);
   }
   return { v: FORMAT, lister };
 }
@@ -111,6 +118,21 @@ export function lagListe(data, navn, naa = Date.now()) {
   const id = nyListeId();
   return { data: { ...data, lister: [...data.lister, { id, navn: n, laget: naa, endret: naa, poster: [] }] }, id };
 }
+
+// En hel liste på én gang (delt med lenke, eller en time). `id` er null når
+// taket er nådd.
+export function leggInnListe(data, { navn, poster, fra = null }, naa = Date.now()) {
+  if (data.lister.length >= LISTE_MAKS) return { data, id: null };
+  const id = nyListeId();
+  const [liste] = normaliserLister({ lister: [{
+    id, navn, fra, laget: naa, endret: naa, poster: poster.map((p) => ({ ...p, lagt: naa })),
+  }] }).lister;
+  return { data: { ...data, lister: [...data.lister, liste] }, id };
+}
+
+// Lista som kommer fra `kilde`, eller som er den: den man alt har.
+export const finnFra = (data, kilde) =>
+  (kilde && data.lister.find((l) => l.id === kilde || l.fra === kilde)) || null;
 
 export function giNavn(data, id, navn, naa = Date.now()) {
   const n = normaliserNavn(navn);
@@ -170,10 +192,12 @@ export function tallTekst(liste) {
 export const kopiTekst = (data, naa = Date.now()) =>
   JSON.stringify({ type: KOPI_TYPE, v: FORMAT, laget: new Date(naa).toISOString(), lister: data.lister }, null, 1);
 
-export const kopiFilnavn = (naa = Date.now()) => {
+// `navn` gir en kopi av én liste filnavn etter lista.
+export const kopiFilnavn = (naa = Date.now(), navn = "mine-lister") => {
   const d = new Date(naa);
   const to = (n) => String(n).padStart(2, "0");
-  return `mine-lister-${d.getFullYear()}-${to(d.getMonth() + 1)}-${to(d.getDate())}.json`;
+  const trygt = navn.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-+|-+$/g, "").slice(0, 40) || "liste";
+  return `${trygt}-${d.getFullYear()}-${to(d.getMonth() + 1)}-${to(d.getDate())}.json`;
 };
 
 // { data } eller { feil } med teksten studenten får.

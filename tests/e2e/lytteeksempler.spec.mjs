@@ -6,13 +6,12 @@
 //  lytteeksempler kommer rett etter hverandre (Björk-paret i uke 47-timen,
 //  det andre med en YouTube-mix på lista).
 //
-//  YouTube er byttet ut med en liten etterligning av iframe-API-et (YT.Player
-//  med onReady, onStateChange, playVideo og resten spilleren bruker), og
-//  innbyggingen med en tom side. Ingen trafikk går til YouTube.
+//  YouTube er byttet ut med en etterligning (falsk-youtube.mjs).
 // ============================================================================
 import { test, expect } from "@playwright/test";
 import { såFrø, skrivDok, rydd } from "./frø.mjs";
 import { forbered, apne, loggInnSomLaerer, appFeil } from "./hjelp.mjs";
+import { falskYouTube } from "./falsk-youtube.mjs";
 
 const A = "yt:6CSiU0j_lFA::70";
 const B = "yt:Cny3XX2-2Mc:RDCny3XX2-2Mc:260";
@@ -27,51 +26,6 @@ const PLANER = {
     stopp: [{ vis: "artist:muddy" }, { vis: A }, { vis: B }, { vis: "artist:bessie" }],
   },
 };
-
-// Etterligningen av YouTubes iframe-API. window.__yt logger spillerne som
-// lages, startes og fjernes, så testen ser hva lerretet faktisk gjorde.
-const FALSK_YT = `(() => {
-  window.__yt = { laget: [], spilt: [], fjernet: [] };
-  const idFra = (el) => { try { return new URL(el.src).pathname.split("/").pop(); } catch (e) { return null; } };
-  class Player {
-    constructor(el, o) {
-      this.el = typeof el === "string" ? document.getElementById(el) : el;
-      this.ev = (o && o.events) || {};
-      this.state = -1; this.t0 = null; this.vol = 100; this.muted = false; this.dead = false;
-      this.id = idFra(this.el);
-      try { this.tid = Number(new URL(this.el.src).searchParams.get("start")) || 0; } catch (e) { this.tid = 0; }
-      window.__yt.laget.push(this.id);
-      setTimeout(() => { if (!this.dead && this.ev.onReady) this.ev.onReady({ target: this }); }, 40);
-    }
-    _sett(s) { this.state = s; setTimeout(() => { if (!this.dead && this.ev.onStateChange) this.ev.onStateChange({ data: s, target: this }); }, 0); }
-    playVideo() {
-      if (this.dead) return;
-      window.__yt.spilt.push(this.id);
-      this.t0 = performance.now();
-      this._sett(3);
-      setTimeout(() => { if (!this.dead && this.state === 3) this._sett(1); }, 60);
-    }
-    pauseVideo() { if (this.state === 1 || this.state === 3) { this.tid = this.getCurrentTime(); this.t0 = null; this._sett(2); } }
-    getPlayerState() { return this.state; }
-    getCurrentTime() { return this.tid + (this.state === 1 && this.t0 ? (performance.now() - this.t0) / 1000 : 0); }
-    getDuration() { return 600; }
-    seekTo(s) { this.tid = s; if (this.t0) this.t0 = performance.now(); }
-    getVolume() { return this.vol; }
-    setVolume(v) { this.vol = v; }
-    mute() { this.muted = true; }
-    unMute() { this.muted = false; }
-    isMuted() { return this.muted; }
-    getVideoData() { return { video_id: this.id }; }
-    destroy() { this.dead = true; window.__yt.fjernet.push(this.id); }
-  }
-  window.YT = { Player };
-  setTimeout(() => { if (window.onYouTubeIframeAPIReady) window.onYouTubeIframeAPIReady(); }, 0);
-})();`;
-
-async function falskYouTube(context) {
-  await context.route("https://www.youtube.com/iframe_api", (r) => r.fulfill({ contentType: "text/javascript", body: FALSK_YT }));
-  await context.route("https://www.youtube-nocookie.com/**", (r) => r.fulfill({ contentType: "text/html", body: "<!doctype html><body style='background:#000'></body>" }));
-}
 
 test.beforeEach(async () => {
   await såFrø();

@@ -25,6 +25,7 @@ import { initPlanInnsamling, samleTikk } from "./visning/plan-innsamling.js";
 import { initYtSpiller } from "./ui/yt-spiller.js";
 import { initVisning, visningTikk } from "./visning/visning.js";
 import { initMineLister } from "./egne/mine-lister.js";
+import { erListeLenke } from "./egne/egne-lenke.js";
 import { initUtskriftValg, leggTil as leggTilUtskrift, TIL_UTSKRIFT_SVG, UTSKRIFT_HAKE_SVG } from "./utskrift/utskrift-utvalg.js";
 import { aktivtNivaa, settNivaa, vedNivaaEndring, initViktighetsMerke } from "./ui/viktighet.js";
 import { askChoice, melding, modalOpen, modalCloseTop, setupModal } from "./ui/ui-modal.js";
@@ -869,6 +870,8 @@ Promise.resolve(window.__pensumGate?.klar).then(function roleGate() {
   document.getElementById("role-teacher")?.addEventListener("click", () => {
     lagreRole("teacher");
     applyRole("teacher");
-    window.location.href = "teacher.html";
+    // En delt liste (v7.61) følger med, så den åpnes der også.
+    const { hash } = window.location;
+    window.location.href = `teacher.html${erListeLenke(hash) ? hash : ""}`;
   });
 });

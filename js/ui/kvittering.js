@@ -2,13 +2,13 @@
 //  KVITTERING — en kort linje nederst på skjermen (v7.60)
 // ----------------------------------------------------------------------------
 //  «Lagt til i «Uke 39»» når det brukeren gjorde, ikke synes der de er. Står
-//  i fire sekunder og krever ingenting. Meldinger som må leses eller besvares,
+//  i fire sekunder (lengre for lengre tekster) og krever ingenting. Meldinger som må leses eller besvares,
 //  hører hjemme i melding() og bekreft() (js/ui/ui-modal.js).
 // ============================================================================
 
 let tidtaker = null;
 
-export function kvitter(tekst) {
+export function kvitter(tekst, ms = 4000) {
   let el = document.getElementById("kvittering");
   if (!el) {
     el = document.createElement("div");
@@ -22,6 +22,6 @@ export function kvitter(tekst) {
   tidtaker = setTimeout(() => {
     el.textContent = tekst;
     el.classList.add("vis");
-    tidtaker = setTimeout(() => el.classList.remove("vis"), 4000);
+    tidtaker = setTimeout(() => el.classList.remove("vis"), ms);
   }, 50);
 }

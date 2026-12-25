@@ -5,7 +5,7 @@ Kartet lages av `tools/modulkart.js` og skal ikke redigeres for hånd: endre inn
 i fila og kjør `./bump.sh` (eller `node tools/modulkart.js`). Pre-push-kroken og GitHub
 stopper et kart som ikke stemmer med filene.
 
-139 filer i 12 mapper.
+140 filer i 12 mapper.
 
 | Mappe | Innhold | Filer |
 |---|---|---|
@@ -16,7 +16,7 @@ stopper et kart som ikke stemmer med filene.
 | `js/laerer/` | Lærersiden | 9 |
 | `js/forslag/` | Endringsforslag | 3 |
 | `js/utskrift/` | Utskrift | 2 |
-| `js/egne/` | Mine lister | 4 |
+| `js/egne/` | Mine lister | 5 |
 | `js/ui/` | Byggeklosser for skjermen | 18 |
 | `js/data/` | Data | 17 |
 | `js/felles/` | Felles hjelpere | 17 |
@@ -170,9 +170,10 @@ Studentenes egne lister over kort og lytteeksempler: modellen, lagringen i nettl
 | Fil | Hva den gjør |
 |---|---|
 | `egne-lager.js` | MINE LISTER — lagringen (v7.60) |
+| `egne-lenke.js` | MINE LISTER — en liste som lenke (v7.61) |
 | `egne-modell.js` | MINE LISTER — modellen (v7.60, brukerbestilling 2026-12-25) |
 | `liste-knapp.js` | MINE LISTER — «Legg til i liste» på kortene og radene (v7.60) |
-| `mine-lister.js` | MINE LISTER — vinduet (v7.60) |
+| `mine-lister.js` | MINE LISTER — vinduene (v7.60) |
 
 ## `js/ui/` Byggeklosser for skjermen
 
