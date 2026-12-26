@@ -44,7 +44,7 @@ function vindu() {
       <p id="qo-brukte" class="hint" role="status"></p>
       <div class="ml-knapperad"><button type="submit" class="btn small primary">Kopier oppdrag</button><button type="button" class="btn small" id="qo-importer">Lim inn svaret</button></div>
       <details class="qo-tekst"><summary>Se teksten</summary><textarea id="qo-tekst" rows="14" readonly aria-label="Oppdraget"></textarea></details>
-    </form>`, "modal-wide");
+    </form>`, "modal-innhold");
   m.addEventListener("change", (e) => {
     if (e.target.id === "qo-sted") sted = e.target.value;
     if (!["qo-tekst", "qo-onsker"].includes(e.target.id)) void tegnTekst();

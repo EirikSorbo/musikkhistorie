@@ -399,7 +399,7 @@ const HANDLINGER = {
 function vindu() {
   const fra = document.getElementById(ID);
   if (fra) return fra;
-  const m = byggVindu(ID, "", `<div id="qk-kropp"></div>`, "modal-wide modal-quiz");
+  const m = byggVindu(ID, "", `<div id="qk-kropp"></div>`, "modal-innhold modal-quiz");
   m.addEventListener("click", (e) => {
     const b = e.target.closest("button");
     if (!b || !quiz) return;

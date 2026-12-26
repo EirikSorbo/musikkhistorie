@@ -45,7 +45,7 @@ function vindu() {
     <div class="modal-foot-right" id="qi-fot" hidden>
       <button type="button" class="btn small ghost" data-qi="tom">Tøm lista</button>
       <button type="button" class="btn small primary" data-qi="lagre"></button>
-    </div>`, "modal-wide");
+    </div>`, "modal-innhold");
   m.addEventListener("click", (e) => {
     const valg = e.target.closest("[data-qi]")?.dataset.qi;
     if (valg === "les") lesTekst();

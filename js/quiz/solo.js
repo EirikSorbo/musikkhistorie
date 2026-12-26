@@ -349,7 +349,7 @@ function paTast(e) {
 function vindu() {
   const fra = el(ID);
   if (fra) return fra;
-  const m = byggVindu(ID, "Quiz", `<div id="so-kropp"></div>`, "modal-solo");
+  const m = byggVindu(ID, "Quiz", `<div id="so-kropp"></div>`, "modal-innhold modal-solo");
   m.addEventListener("click", (e) => {
     const d = e.target.closest("button")?.dataset;
     if (!d) return;

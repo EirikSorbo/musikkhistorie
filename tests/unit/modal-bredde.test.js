@@ -23,7 +23,7 @@ function modalKlasser(src, id) {
 const INNHOLDSKORT = {
   "index.html": ["modal-artister", "modal-detail"],
   "tre.html": ["modal-artist-detail"],
-  "teacher.html": ["modal-detail"],
+  "teacher.html": ["modal-detail", "modal-quizer"],
   "js/utforsk/explore-modals.js": [
     "modal-teknologi", "modal-instrumenter", "modal-podkaster", "modal-instr-tech",
     "modal-decade-view", "modal-varmekart", "modal-sjangerperioder", "modal-sjangerhimmel",
@@ -49,6 +49,18 @@ test("innholdskortene har den brede rammen", () => {
       assert.ok(k.includes("modal-innhold"), `${fil} #${id} mangler modal-innhold`);
       assert.ok(!k.includes("modal-wide"), `${fil} #${id}: modal-wide og modal-innhold på samme kort`);
     }
+  }
+});
+
+// v7.70 (brukerønske 2026-12-26): Mine lister og quizene fikk 640 og 860 px
+// fra skjemaene. De har nå den samme rammen som kortene. Quiz i timen fyller
+// skjermen og har egne regler.
+test("vinduene som bygges av byggVindu har den samme rammen", () => {
+  assert.match(les("js/egne/vindu.js"), /klasse = "modal-innhold modal-mine-lister"/);
+  assert.doesNotMatch(les("css/styles.css"), /\.modal\.modal-mine-lister \{/);
+  for (const [fil, klasse] of [["js/quiz/solo.js", "modal-innhold modal-solo"], ["js/laerer/quiz-kort.js", "modal-innhold modal-quiz"],
+    ["js/laerer/quiz-import.js", "modal-innhold"], ["js/laerer/quiz-bestilling.js", "modal-innhold"], ["js/quiz/quiz-spill.js", "modal-quiz-spill"]]) {
+    assert.ok(les(fil).includes(`\`, "${klasse}");`), fil);
   }
 });
 

@@ -5131,8 +5131,7 @@ body.presentasjon:not(.pres-gjennomgang) :is(.hort-knapp, .hort-boks, .sett-merk
 .velg-liste-rad svg { flex: none; color: var(--muted); }
 .velg-liste-rad[aria-pressed="true"] svg { color: var(--accent-2); }
 
-/* Vinduet: oversikten og én liste deler bredde og rader. */
-.modal.modal-mine-lister { max-width: 640px; }
+/* Vinduet: oversikten og én liste deler rader. Rammen er .modal-innhold (v7.70). */
 .modal-mine-lister .modal-head h2 { overflow-wrap: anywhere; }
 .ml-topp { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px 16px; margin-bottom: 12px; }
 .ml-ingress { margin: 0; flex: 1 1 260px; font-size: 0.9rem; color: var(--muted); }
@@ -5141,6 +5140,7 @@ body.presentasjon:not(.pres-gjennomgang) :is(.hort-knapp, .hort-boks, .sett-merk
 .ml-rader { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--line); }
 .ml-pil { color: var(--accent); }
 .ml-tom { margin: 0; padding: 18px 6px; border-block: 1px solid var(--line); }
+.vindu-kropp .ml-tom { max-width: none !important; }
 .ml-lagring { margin-top: 24px; }
 .ml-lagring p { margin: 0 0 10px; font-size: 0.85rem; line-height: 1.5; color: var(--muted); }
 .ml-lagring p.ml-advarsel { color: var(--danger-text); font-weight: 600; }
@@ -5288,6 +5288,7 @@ button.ml-apne:hover .ml-navn { color: var(--accent-2); }
   display: flex; flex-direction: column; width: 100vw; max-width: none; height: 100vh; height: 100dvh; max-height: none; margin: 0; border: 0; border-radius: 0;
   padding: clamp(14px, 2.4vw, 40px) clamp(16px, 4vw, 72px) 0;
 }
+#modal-quiz-spill .vindu-kropp { display: contents; }
 #modal-quiz-spill .modal-head h2 { font-size: clamp(1rem, 1.5vw, 1.6rem); }
 #modal-quiz-spill [hidden], .quiz-side [hidden] { display: none !important; }
 #qp-kropp { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; font-size: clamp(1rem, 1.7vw, 2rem); padding-bottom: 1em; }
@@ -5456,7 +5457,6 @@ body.presentasjon .qp-styring { padding-right: 520px; }
 
 /* ----- Solo (v7.68, js/quiz/solo.js). Svarene ser ut som på mobilen og lerretet. ----- */
 body.presentasjon:not(.pres-gjennomgang) .gx-solo-btn { display: none; }
-#so-kropp { max-width: 44rem; }
 body.presentasjon #so-kropp { padding-bottom: 90px; }
 .so-gruppe { margin-top: 20px; }
 .so-gruppe:first-child { margin-top: 0; }
