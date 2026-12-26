@@ -52,7 +52,8 @@ function visStart(feil = "", kode = rensKode(new URLSearchParams(location.search
     <button type="submit" class="btn primary">Bli med</button>
     <p class="muted">Navnet vises på skjermen i timen. Det slettes når quizen er over.</p>
   </form>`;
-  if (feil) return;
+  // Bare de som er med i et spill, skal holde på en forbindelse: det er plass til 100.
+  if (feil) return kobleFra();
   document.getElementById(kode ? "qm-navn" : "qm-kode").focus();
 }
 
@@ -71,6 +72,9 @@ async function bliMed() {
     if (!rom && (await les(`duell/${kode}/oppsett/laget`))) return void (await startDuell((m) => m.bliMedPaa(kode, navn)));
     if (!rom) return visStart("Fant ingen quiz med den koden.", kode);
     if (rom.fase === "slutt") return visStart("Den quizen er over.", kode);
+    // Mistet mobilen nettet da siden ble lastet på nytt, er studenten med fra før.
+    const gammel = lesObjekt(LAGRET);
+    if (gammel?.id && gammel.kode === kode && gammel.navn === navn && (await les(`spill/${kode}/spillere/${gammel.id}`))) { meg = gammel; return folg(); }
     if (rom.stengt) return visStart("Quizen er stengt for flere.", kode);
     const ny = { kode, id: nyId(), navn };
     await skriv(`spill/${kode}/spillere/${ny.id}`, { n: navn, t: TID });

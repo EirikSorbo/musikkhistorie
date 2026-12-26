@@ -269,44 +269,48 @@ function folg() {
 }
 
 // Rom som ble stående etter et avbrutt spill, ryddes når et nytt starter.
-// Returnerer kodene som er i bruk.
+// Returnerer kodene som er i bruk, også i duellene: de skrives inn på samme side.
 async function rydd() {
-  const iBruk = {};
+  const iBruk = new Set();
   for (const gren of ["spill", "duell"]) {
     const alle = Object.entries((await les(gren)) || {});
     const erGammelt = ([, r]) => !(Number(r?.visning?.laget ?? r?.oppsett?.laget) > serverNaa() - GAMMELT);
     const gamle = alle.filter(erGammelt);
     if (gamle.length) await skrivFlere(gren, Object.fromEntries(gamle.map(([k]) => [k, null])));
-    iBruk[gren] = new Set(alle.filter((r) => !erGammelt(r)).map(([k]) => k));
+    alle.filter((r) => !erGammelt(r)).forEach(([k]) => iBruk.add(k));
   }
-  return iBruk.spill;
+  return iBruk;
 }
 function ledigKode(iBruk) { let k; do k = nyKode(); while (iBruk.has(k)); return k; }
 
 let qrHtml = "";
-const lagQr = async () => { qrHtml = await qrSvg(`quiz.html?kode=${spill.kode}`); };
+const lagQr = async (kode) => { qrHtml = await qrSvg(`quiz.html?kode=${kode}`); };
 
 async function start() {
+  if (venter || spill) return;
   const f = new FormData(document.getElementById("qp-oppsett")), mobil = f.get("form") === "mobil";
-  const nytt = nyttSpill(quiz, { fart: f.has("fart"), stokkSporsmal: f.has("stokk") });
+  const denne = quiz, nytt = nyttSpill(quiz, { fart: f.has("fart"), stokkSporsmal: f.has("stokk") });
   if (!mobil) { spill = nytt; return neste(); }
   venter = "Lager rommet …";
   tegnStyring();
   try {
     if (!(await ventPaaKontakt())) throw new Error("ingen kontakt");
     nytt.kode = ledigKode(await rydd());
+    await lagQr(nytt.kode);
+    nytt.laget = serverNaa();
+    await skriv(`spill/${nytt.kode}`, { visning: { ...synlig(nytt), laget: TID } });
+    venter = "";
+    // Vinduet ble lukket mens rommet ble laget: da skal det ikke bli noe spill.
+    if (quiz !== denne) { tegnStyring(); await slett(`spill/${nytt.kode}`).catch(() => {}); if (!venter && !spill) kobleFra(); return; }
     spill = nytt;
     spillere = {}; svar = {};
-    await lagQr();
-    spill.laget = serverNaa();
-    await skriv(sti(), { visning: { ...synlig(spill), laget: TID } });
-    venter = "";
     husk();
     folg();
     tegn();
   } catch (err) {
-    spill = null; venter = "";
-    husk(); kobleFra(); tegn();
+    venter = "";
+    kobleFra(); tegnStyring();
+    if (quiz !== denne) return;
     const sperret = /permission/i.test(`${err?.code} ${err?.message}`);
     melding(sperret
       ? "Reglene for spilldatabasen er ikke publisert ennå. Lim inn database.rules.json i Firebase-konsollen, under Realtime Database og Rules."
@@ -464,6 +468,8 @@ function vindu() {
   const m = byggVindu(ID, "", `<div id="qp-kropp"></div><div class="qp-styring"></div>`, "modal-quiz-spill");
   m.addEventListener("click", (e) => {
     const b = e.target.closest("button");
+    // Det andre klikket i et dobbeltklikk treffer knappen som kom etterpå.
+    if (e.detail > 1) return;
     if (b?.dataset.qp) return void HANDLINGER[b.dataset.qp]?.();
     if (b?.dataset.qpFjern) void slett(sti(`spillere/${b.dataset.qpFjern}`));
   });
@@ -520,7 +526,7 @@ async function gjenoppta() {
   if (spill.kode && spill.fase !== "slutt") {
     const med = await ventPaaKontakt().catch(() => false);
     if (med && !(await les(sti("visning")).catch(() => null))) { spill = null; husk(); return; }
-    await lagQr().catch(() => {});
+    await lagQr(spill.kode).catch(() => {});
     folg();
   }
   apneVindu();

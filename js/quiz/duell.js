@@ -178,8 +178,10 @@ async function inn(ny) {
   if (meg.hvem === "a") void qrSvg(`quiz.html?duell=${meg.kode}`).then((x) => { qr = x; sist = ""; tegn(); }).catch(() => {});
   avmeld = [
     lytt(sti(), (x) => {
-      // Etter duellen kan den andre ha ryddet rommet. Resultatet står her.
-      if (!x) { if (rom) { borte = true; if (!erSlutt()) rom = { ...rom, slutt: rom.slutt || HVEM[1 - mi()] }; tegn(); } return; }
+      // Etter duellen kan den andre ha ryddet rommet. Resultatet står her. Et
+      // eget trykk som er på vei, kan da stå alene igjen, så det ses etter oppsettet.
+      if (borte) return;
+      if (!x?.oppsett) { if (rom) { borte = true; if (!erSlutt()) rom = { ...rom, slutt: rom.slutt || HVEM[1 - mi()] }; tegn(); } return; }
       duell ||= lesDuell(x.oppsett?.quiz);
       if (!duell) return visBeskjed("Duellen kan ikke åpnes", "Prøv å lage en ny.");
       rom = x;
@@ -224,9 +226,14 @@ async function klar() {
   const t = naa();
   if (t.fase !== "fasit" || t.klar[mi()]) return;
   klarSiden = Date.now();
-  await skriv(sti(`klar/${nokkelFor(t.nr)}/${meg.hvem}`), true).catch(() => {});
+  const n = nokkelFor(t.nr);
+  if (borte) { rom = { ...rom, klar: { ...rom.klar, [n]: { ...rom.klar?.[n], [meg.hvem]: true } } }; return tegn(); }
+  await skriv(sti(`klar/${n}/${meg.hvem}`), true).catch(() => {});
   if (t.nr + 1 === t.antall && !rom.slutt) await skriv(sti("slutt"), "ferdig").catch(() => {});
 }
+
+// Uten nett kommer det aldri noe svar. Da går det videre likevel.
+const innen = (p, ms = 2500) => Promise.race([p.catch(() => {}), new Promise((f) => setTimeout(f, ms))]);
 
 // Ferdig med duellen: rommet slettes, og nettleseren glemmer det.
 async function forlat() {
@@ -234,10 +241,10 @@ async function forlat() {
   husk(LAGRET, null);
   slippSkjermen();
   if (borte) return;
-  if (!rom?.slutt) await skriv(sti("slutt"), meg.hvem).catch(() => {});
+  if (!rom?.slutt) await innen(skriv(sti("slutt"), meg.hvem));
   // Den andre må få se beskjeden. Var duellen over, eller var jeg alene, kan
   // rommet slettes med en gang.
-  if (!rom?.spillere?.b || rom.slutt) await slett(sti()).catch(() => {});
+  if (!rom?.spillere?.b || rom.slutt) await innen(slett(sti()));
 }
 
 async function omkamp() {
@@ -259,7 +266,9 @@ async function omkamp() {
       const deres = await les(`${gammel}/neste`);
       if (!erKode(deres)) throw new Error(`omkamp uten kode (${hvem})`);
       koble();
-      return await bliMedPaa(deres, navn);
+      await bliMedPaa(deres, navn);
+      if (meg.kode === deres) await slett(gammel).catch(() => {});
+      return;
     }
     await inn({ kode: ny, hvem: "a", navn });
     omkampen = true;
@@ -397,7 +406,7 @@ const HANDLINGER = {
     rom = { ...rom, slutt: meg.hvem }; borte = true; avslutter = false;
     tegn();
   },
-  async ut() { if (rom?.slutt === "ferdig") await forlat(); location.assign(TILBAKE); },
+  async ut() { if (rom?.slutt) await forlat(); location.assign(TILBAKE); },
   alene: () => startNeste(naa()),
 };
 

@@ -25,7 +25,10 @@ const rensRunder = (liste) => (Array.isArray(liste) ? liste : [])
   .filter((r) => erTid(r?.tid) && Number.isInteger(r.p) && Number.isInteger(r.av) && r.av > 0 && r.p >= 0 && r.p <= r.av)
   .map(({ tid, p, av }) => ({ tid, p, av }))
   .sort((a, b) => a.tid - b.tid).slice(-RUNDER_MAKS);
-const erRunde = (r) => erObjekt(r) && erTid(r.tid) && Array.isArray(r.sporsmal) && r.sporsmal.length > 0 && Array.isArray(r.svar);
+const erSporsmal = (q) => erObjekt(q) && typeof q.question === "string" && Array.isArray(q.answers) && Array.isArray(q.solutions);
+// Er noe i runden ødelagt, tas quizen på nytt. Resultatene står.
+const erRunde = (r) => erObjekt(r) && erTid(r.tid) && Array.isArray(r.sporsmal) && r.sporsmal.length > 0 && r.sporsmal.every(erSporsmal)
+  && Array.isArray(r.svar) && r.svar.length <= r.sporsmal.length && r.svar.every(erObjekt) && (!r.naa || (erObjekt(r.naa) && Array.isArray(r.naa.valg)));
 
 export function normaliserSolo(raa) {
   const ut = tomSolo();

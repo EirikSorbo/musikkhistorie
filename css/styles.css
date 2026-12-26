@@ -5015,7 +5015,8 @@ body:not(.presentasjon) #modal-decade-view .dv-nav { margin-top: auto; padding-t
 .modal-melding .modal-head { margin-bottom: 10px; }
 .modal-melding .modal-head h2 { font-size: 1.1rem; }
 .melding-tekst { margin: 0 0 4px; font-size: 0.92rem; line-height: 1.5; white-space: pre-line; color: var(--text); }
-.melding-felt { width: 100%; margin-top: 12px; padding: 9px 11px; font: inherit; font-size: 0.92rem; box-sizing: border-box; }
+/* 16 px: under det zoomer iPhone inn på siden når feltet får fokus. */
+.melding-felt { width: 100%; margin-top: 12px; padding: 9px 11px; font: inherit; font-size: 1rem; box-sizing: border-box; }
 .melding-felt[readonly] { background: var(--surface-2); }
 .melding-knapper { gap: 8px; margin-top: 18px; }
 
@@ -5131,7 +5132,7 @@ body.presentasjon:not(.pres-gjennomgang) :is(.hort-knapp, .hort-boks, .sett-merk
 .velg-liste-rad[aria-pressed="true"] svg { color: var(--accent-2); }
 
 /* Vinduet: oversikten og én liste deler rader. Rammen er .modal-innhold (v7.70). */
-.modal-mine-lister .modal-head h2 { overflow-wrap: anywhere; }
+:is(.modal-mine-lister, .modal-solo, .modal-quiz) .modal-head h2 { min-width: 0; overflow-wrap: anywhere; }
 .ml-topp { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px 16px; margin-bottom: 12px; }
 .ml-ingress { margin: 0; flex: 1 1 260px; font-size: 0.9rem; color: var(--muted); }
 #ml-tall.ml-ingress { flex-basis: auto; }
@@ -5341,7 +5342,7 @@ body.presentasjon .qp-styring { padding-right: 520px; }
 .qp-fasit.med-stilling { grid-template-columns: minmax(0, 1fr) minmax(13em, 0.42fr); }
 /* Mindre spørsmål i fasiten: svarene og forklaringen skal få plass uten rulling. */
 .qp-fasit .qp-spm { font-size: 1.25em; margin: 0.2em 0 0.5em; }
-.qp-note { margin: 0.9em 0 0; max-width: 42em; font-size: 0.86em; line-height: 1.5; }
+.qp-note { margin: 0.9em 0 0; max-width: 42em; font-size: 0.86em; line-height: 1.5; overflow-wrap: anywhere; }
 .qp-kort { margin: 0.6em 0 0; font-size: 0.8em; } .qp-kort .dv-lenke { font-size: inherit; }
 .qp-fasit h4, .qp-vanskelig h4 { margin: 0.9em 0 0.5em; font-size: 0.8em; color: var(--muted); font-weight: 600; }
 .qp-stilling { margin: 0; padding: 0; list-style: none; font-size: 0.9em; }
@@ -5402,7 +5403,7 @@ body.presentasjon .qp-styring { padding-right: 520px; }
 .qm-dom { font-family: var(--font-display); font-size: 2.4rem; font-weight: 800; }
 .qm-dom.rett { color: var(--green-800); } .qm-dom.feil { color: var(--danger-text); }
 .qm-pluss { font-size: 1.3rem; font-weight: 700; font-variant-numeric: tabular-nums; }
-.qm-note { text-align: left; }
+.qm-note { text-align: left; overflow-wrap: anywhere; }
 .qm-plass { font-weight: 600; }
 .qm-mitt { display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; }
 .qm-topp { display: flex; justify-content: space-between; margin: 0; font-size: 0.88rem; color: var(--muted); font-variant-numeric: tabular-nums; }
@@ -5495,7 +5496,7 @@ body.presentasjon #so-kropp { padding-bottom: 90px; }
 .so-dom svg, .so-gjennom > li > svg { flex: none; width: 20px; height: 20px; }
 .so-dom.rett, .so-gjennom > .rett > svg { color: var(--green-800); }
 .so-dom.feil, .so-gjennom > .feil > svg { color: var(--danger-text); }
-.so-note { margin: 10px 0 0; line-height: 1.5; }
+.so-note { margin: 10px 0 0; line-height: 1.5; overflow-wrap: anywhere; }
 .so-kort { margin: 10px 0 0; font-size: 0.92rem; }
 .so-slutt h3 { margin: 0 0 4px; font-family: var(--font-display); font-size: 1.7rem; }
 .so-gjennom { margin-top: 22px; }

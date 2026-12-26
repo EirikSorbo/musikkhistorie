@@ -20,7 +20,7 @@ import {
 } from "./solo-modell.js";
 import { soloFor, sisteResultat, settSolo, medResultat } from "./solo-resultat.js";
 import { fraDok, soloSporsmal, kanDuell, riktigeSvar, grupper, stedNavn, NIVAANAVN } from "./quiz-modell.js";
-import { apneQuizer, finnApen } from "./apne-quizer.js";
+import { apneQuizer, finnApen, apneLastet, APNE_HENDELSE } from "./apne-quizer.js";
 import { quizTre } from "./quiz-liste.js";
 import { medieAdresse } from "./quiz-medier.js";
 import { svarmerke } from "./svarmerke.js";
@@ -75,7 +75,7 @@ function listeHtml() {
   const alle = apneQuizer(), viste = sted ? alle.filter((p) => p.sted === sted) : alle;
   const g = grupper(viste, quizTre(), { treff: new Set(viste.map((p) => p.id)) });
   return `${viste.length ? g.map((x) => `<section class="so-gruppe"><h3>${escapeHtml(x.navn)}</h3><ul>${x.rader.map((r) => r.quizer.map((p) => radHtml(p, r.navn === x.navn ? "" : r.navn)).join("")).join("")}</ul></section>`).join("")
-    : `<p class="muted">Ingen quizer er åpne ennå. Læreren åpner dem etter hvert.</p>`}
+    : `<p class="muted">${apneLastet() ? "Ingen quizer er åpne ennå. Læreren åpner dem etter hvert." : "Henter quizene …"}</p>`}
     ${sted && viste.length < alle.length ? `<p><button type="button" class="btn small ghost" data-so="alle">Vis alle quizene</button></p>` : ""}
     <p class="so-kode muted">Har du fått en kode til en quiz eller en duell? <a href="quiz.html">Skriv den inn her</a></p>`;
 }
@@ -253,6 +253,12 @@ function tegn({ fokus = null, topp = false } = {}) {
   if (fokus) kropp.querySelector(fokus)?.focus({ preventScroll: true });
 }
 function vis(v, fokus) { visning = v; tegn({ fokus, topp: true }); }
+// Lista kan være åpnet før den er lest, og læreren kan åpne en quiz mens den står.
+function lista() {
+  if (visning !== "liste" || !erApen(ID)) return;
+  const id = document.activeElement?.closest?.("[data-so-quiz]")?.dataset.soQuiz;
+  tegn({ fokus: id ? `[data-so-quiz="${id}"]` : null });
+}
 
 function spill() {
   merket = [];
@@ -352,7 +358,8 @@ function vindu() {
   const m = byggVindu(ID, "Quiz", `<div id="so-kropp"></div>`, "modal-innhold modal-solo");
   m.addEventListener("click", (e) => {
     const d = e.target.closest("button")?.dataset;
-    if (!d) return;
+    // Det andre klikket i et dobbeltklikk treffer neste skjermbilde.
+    if (!d || e.detail > 1) return;
     if (d.so) void HANDLINGER[d.so]?.();
     else if (d.soQuiz) velgQuiz(finnApen(d.soQuiz));
     else if (d.soSvar) velgSvar(Number(d.soSvar));
@@ -366,6 +373,7 @@ function vindu() {
   });
   m._beforeClose = () => { clearInterval(klokke); klokke = null; return true; };
   window.addEventListener("keydown", paTast, true);
+  for (const h of [APNE_HENDELSE, "pensum:synlighet"]) document.addEventListener(h, lista);
   return m;
 }
 

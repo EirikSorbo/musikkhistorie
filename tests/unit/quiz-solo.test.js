@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { nyRunde, nr, ferdig, poeng, sporsmalNaa, maateFor, harKlokke, erRett, svarPaa, settDom, videre } from "../../js/quiz/solo-modell.js";
 import { tomSolo, normaliserSolo, harSolo, settSolo, medResultat, sisteResultat, soloTilKopi, flettSolo } from "../../js/quiz/solo-resultat.js";
 import { lesQuiz, soloSporsmal, apenPost, sistBruktStengt } from "../../js/quiz/quiz-modell.js";
-import { settApneQuizer, apneQuizer, finnApen, apneQuizerPaa, lagredeApne } from "../../js/quiz/apne-quizer.js";
+import { settApneQuizer, apneQuizer, finnApen, apneQuizerPaa, lagredeApne, APNE_HENDELSE } from "../../js/quiz/apne-quizer.js";
 import { erPrivatStopp } from "../../js/visning/private-stopp.js";
 import { SKJUL_I_STUDENTVISNING } from "../../js/felles/feature-flags.js";
 import { kopiTekst, lesKopi } from "../../js/egne/egne-kopi.js";
@@ -120,4 +120,32 @@ test("quizene fra den siste timen: bare de som er klare og ikke åpnet", () => {
   const r = sistBruktStengt([p("a", "2027-01-14"), p("b", "2027-01-14", { apen: true }), p("c", "2027-01-14", { sjekket: 1 }), p("d", "2027-01-07"), p("e", "")]);
   assert.deepEqual([r.dato, r.poster.map((x) => x.id)], ["2027-01-14", ["a"]]);
   assert.deepEqual(sistBruktStengt([p("e", "")]).poster, []);
+});
+
+test("lagret runde: er noe i den ødelagt, tas quizen på nytt, men resultatene står", () => {
+  const q = { type: "single", question: "Hvem?", answers: ["A", "B"], solutions: [0] };
+  const med = (runde) => normaliserSolo({ quizer: { qabcdef: { runder: [{ tid: 1, p: 1, av: 2 }], runde } } }).quizer.qabcdef;
+  const hel = { tid: 5, maate: "valg", klokke: 0, sporsmal: [q, q], svar: [{ gitt: "A", ok: true }], naa: null };
+  assert.deepEqual(med(hel).runde, hel);
+  assert.ok(med({ ...hel, naa: { gitt: "A", valg: [0], ok: true } }).runde);
+  for (const feil of [{ sporsmal: [q, null] }, { sporsmal: [{ question: "Uten svar" }] }, { svar: [null] }, { svar: [{}, {}, {}] }, { naa: "x" }, { naa: {} }]) {
+    const r = med({ ...hel, ...feil });
+    assert.equal(r.runde, undefined, JSON.stringify(feil));
+    assert.equal(r.runder.length, 1);
+  }
+});
+
+test("lista over åpne quizer sier fra når den er lest og når den endres, men ikke ellers", () => {
+  const foer = globalThis.document;
+  globalThis.document = new EventTarget();
+  let n = 0;
+  document.addEventListener(APNE_HENDELSE, () => { n++; });
+  try {
+    settApneQuizer({ quizer: { qabcdef: { tittel: "Hendelsen", antall: 3 } } });
+    assert.equal(n, 1);
+    settApneQuizer({ quizer: { qabcdef: { tittel: "Hendelsen", antall: 3 } } });
+    assert.equal(n, 1);
+    settApneQuizer({ quizer: {} });
+    assert.equal(n, 2);
+  } finally { globalThis.document = foer; }
 });

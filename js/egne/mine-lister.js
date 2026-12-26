@@ -40,7 +40,7 @@ import { byggVindu, erApen, typeOgNavn } from "./vindu.js";
 import { listeLenke, erListeLenke, lesListeLenke } from "./egne-lenke.js";
 import {
   lesLister, endreLister, lesHistorikk, endreHistorikk, lesNotater, endreNotater, lesOving, endreOving, lesSolo, endreSolo, slettAlt, kanLagre, lyttPaaAndreFaner,
-  LISTER_HENDELSE, HISTORIKK_HENDELSE, NOTAT_HENDELSE, OVING_HENDELSE,
+  LISTER_HENDELSE, HISTORIKK_HENDELSE, NOTAT_HENDELSE, OVING_HENDELSE, SOLO_HENDELSE,
 } from "./egne-lager.js";
 import { initListeKnapp, nyListe, ulagret } from "./liste-knapp.js";
 import { modalOpen, modalClose, kobleFanePiler, sporTekst, bekreft, melding, delLenke } from "../ui/ui-modal.js";
@@ -134,7 +134,7 @@ function tegnOversikt() {
   tekst.textContent = kan
     ? "Alt i Mine lister er bare lagret i denne nettleseren. Det kan forsvinne hvis du sletter nettleserdata, eller hvis du bruker Safari og det går mer enn sju dager mellom besøkene. Ta en kopi av det du vil beholde."
     : "Nettleseren lagrer ikke det du gjør her. Det forsvinner når du lukker siden. Ta en kopi hvis du vil beholde det.";
-  const tomt = !lister.length && !harHistorikk(lesHistorikk()) && !harNotater(lesNotater()) && !harOving(lesOving());
+  const tomt = !lister.length && !harHistorikk(lesHistorikk()) && !harNotater(lesNotater()) && !harOving(lesOving()) && !harSolo(lesSolo());
   for (const v of ["kopi", "slett-alt"]) document.querySelector(`#${OVERSIKT_ID} [data-ml="${v}"]`).disabled = tomt;
 }
 
@@ -531,6 +531,7 @@ export function initMineLister() {
   document.addEventListener(HISTORIKK_HENDELSE, mineListerTikk);
   document.addEventListener(NOTAT_HENDELSE, mineListerTikk);
   document.addEventListener(OVING_HENDELSE, mineListerTikk);
+  document.addEventListener(SOLO_HENDELSE, mineListerTikk);
   document.addEventListener("pensum:synlighet", mineListerTikk);
   document.addEventListener("click", (e) => {
     const b = e.target.closest?.("[data-lagre-time]");
