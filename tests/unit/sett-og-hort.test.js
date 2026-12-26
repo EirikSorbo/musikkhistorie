@@ -67,15 +67,15 @@ test("flettingen tar med alt fra begge, med det siste tidspunktet, og beholder b
 
 test("kopien: historikken følger med, også uten lister, og gamle kopier virker", () => {
   const h = settHort(registrerSett(tomHistorikk(), "artist:a", 5), "yt:abcdefghijk", true, 6);
-  const medBegge = lesKopi(kopiTekst(lagListe(tomListe(), "A").data, h));
+  const medBegge = lesKopi(kopiTekst(lagListe(tomListe(), "A").data, { historikk: h }));
   assert.equal(medBegge.data.lister.length, 1);
   assert.deepEqual(medBegge.historikk, h);
-  assert.deepEqual(lesKopi(kopiTekst(tomListe(), h)).historikk, h);
+  assert.deepEqual(lesKopi(kopiTekst(tomListe(), { historikk: h })).historikk, h);
   // En kopi av én liste (delt som fil) har aldri historikk.
   const bareListe = kopiTekst(lagListe(tomListe(), "A").data);
   assert.equal("historikk" in JSON.parse(bareListe), false);
   assert.deepEqual(lesKopi(bareListe).historikk, tomHistorikk());
-  assert.match(lesKopi(kopiTekst(tomListe(), tomHistorikk())).feil, /ingen lister/);
+  assert.match(lesKopi(kopiTekst(tomListe(), { historikk: tomHistorikk() })).feil, /ingenting i denne/);
 });
 
 const yt = (id, year, label = id) => ({ url: `https://www.youtube.com/watch?v=${id}`, label, year });
@@ -135,7 +135,7 @@ test("knappene og haken er borte for læreren, når bryteren er av, og på lerre
   const css = les("css/styles.css");
   const regel = css.slice(css.indexOf("body:not(.role-student) :is(.hort-knapp"), css.indexOf(".hort-knapp svg, .sett-merke svg"));
   for (const v of ["body:not(.role-student)", "body:is(.laerer-okt, .is-teacher)", "html.skjul-egne-lister", "body.presentasjon:not(.pres-gjennomgang)"]) {
-    assert.ok(regel.includes(`${v} :is(.hort-knapp, .hort-boks, .sett-merke)`), v);
+    assert.ok(regel.includes(`${v} :is(.hort-knapp, .hort-boks, .sett-merke, .notat-knapp, .notat-felt)`), v);
   }
   assert.match(regel, /\{ display: none !important; \}/);
 });

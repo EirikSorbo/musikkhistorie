@@ -147,9 +147,10 @@ test("tittelen klippes til TITTEL_MAKS tegn", () => {
 test("DELER-listen har unike id-er med gruppe-prefiks; artistkortet har virketid, ikke bilde", () => {
   const ider = DELER.flatMap((g) => g.valg.map((v) => v.id));
   assert.equal(new Set(ider).size, ider.length);
-  for (const id of ider) assert.match(id, /^(meta|artist|sjanger|tech|tiaar|foran|bak)\.[a-z]+$/);
+  for (const id of ider) assert.match(id, /^(meta|artist|sjanger|tech|tiaar|foran|bak|notater)\.[a-z]+$/);
   assert.ok(ider.includes("artist.virketid"), "tidslinja for virketid er et avhukbart valg (v5.60)");
   assert.ok(ider.includes("artist.bilde"), "bildet er fortsatt et valg");
+  assert.equal(STANDARD_DELER["notater.mine"], false, "studentens egne notater kommer bare med når de velges");
 });
 
 // ---------------------------------------------------------------------------

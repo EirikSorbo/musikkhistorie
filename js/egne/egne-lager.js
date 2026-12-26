@@ -1,13 +1,13 @@
 // ============================================================================
 //  MINE LISTER — lagringen (v7.60)
 // ----------------------------------------------------------------------------
-//  Det eneste stedet som vet at listene og historikken ligger i nettleseren
-//  (localStorage, «pensum-lister» og «pensum-historikk»). Kommer det en konto,
-//  byttes denne fila ut, mens vinduet og knappene er de samme (planen:
-//  git ignore/egne-lister-plan.md).
+//  Det eneste stedet som vet at listene, historikken og notatene ligger i
+//  nettleseren (localStorage, «pensum-lister», «pensum-historikk» og
+//  «pensum-notater»). Kommer det en konto, byttes denne fila ut, mens vinduet
+//  og knappene er de samme (planen: git ignore/egne-lister-plan.md).
 //
-//  Listene og det studenten har sett og hørt (v7.62) lagres hver for seg, så
-//  en feil i det ene aldri kan ødelegge det andre.
+//  Listene, det studenten har sett og hørt (v7.62) og notatene (v7.63) lagres
+//  hver for seg, så en feil i det ene aldri kan ødelegge det andre.
 //
 //  Hver endring leser det nyeste først og skriver hele objektet, så to faner
 //  ikke skriver over hverandre. Er lagringen sperret eller full, lever
@@ -16,9 +16,11 @@
 
 import { normaliserLister, tomt } from "./egne-modell.js";
 import { normaliserHistorikk, tomHistorikk } from "./historikk-modell.js";
+import { normaliserNotater, tommeNotater } from "./notat-modell.js";
 
 export const LISTER_HENDELSE = "pensum:lister-endret";
 export const HISTORIKK_HENDELSE = "pensum:historikk-endret";
+export const NOTAT_HENDELSE = "pensum:notater-endret";
 
 function lagLager({ nokkel, hendelse, normaliser, tomt: nytt }) {
   const skadetNokkel = `${nokkel}-skadet`;
@@ -79,12 +81,15 @@ function lagLager({ nokkel, hendelse, normaliser, tomt: nytt }) {
 
 const lister = lagLager({ nokkel: "pensum-lister", hendelse: LISTER_HENDELSE, normaliser: normaliserLister, tomt });
 const historikk = lagLager({ nokkel: "pensum-historikk", hendelse: HISTORIKK_HENDELSE, normaliser: normaliserHistorikk, tomt: tomHistorikk });
-const alle = [lister, historikk];
+const notater = lagLager({ nokkel: "pensum-notater", hendelse: NOTAT_HENDELSE, normaliser: normaliserNotater, tomt: tommeNotater });
+const alle = [lister, historikk, notater];
 
 export const lesLister = lister.les;
 export const endreLister = lister.endre;
 export const lesHistorikk = historikk.les;
 export const endreHistorikk = historikk.endre;
+export const lesNotater = notater.les;
+export const endreNotater = notater.endre;
 
 export const slettAlt = () => alle.forEach((l) => l.slett());
 

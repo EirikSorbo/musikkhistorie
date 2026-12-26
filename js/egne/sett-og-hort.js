@@ -15,7 +15,7 @@
 
 import { tomt, harHistorikk, sistSett, sistHort, erHort, erSett, settAv, lagGrupper, dekning } from "./historikk-modell.js";
 import { lesHistorikk, endreHistorikk } from "./egne-lager.js";
-import { settMerkeHtml, hortKnappHtml, erStudent } from "./historikk.js";
+import { settMerkeHtml, hortKnappHtml } from "./historikk.js";
 import { slaaOpp, lytt, apnePost } from "./oppslag.js";
 import { byggVindu, erApen, settRader, typeOgNavn } from "./vindu.js";
 import { modalOpen, bekreft } from "../ui/ui-modal.js";
@@ -24,6 +24,7 @@ import { etterNivaa, aktivtNivaa, NIVAA_TEKST } from "../ui/viktighet.js";
 import { apneYtKoe } from "../ui/yt-spiller.js";
 import { GENEALOGY, META_GENRE_ORDER, META_GENRE_COLOR } from "../sjangre/genre-model.js";
 import { DECADES, isVisible } from "../felles/limits.js";
+import { erStudent } from "../felles/rolle.js";
 import { escapeHtml } from "../felles/util.js";
 import { getState } from "../data/app-state.js";
 

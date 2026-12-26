@@ -40,7 +40,10 @@ import { artistStripHtml } from "./ui/artist-strip.js";
 import { DECADES, isVisible } from "./felles/limits.js";
 import { askChoice, kopierTilUtklipp, visLenke, modalCloseTop } from "./ui/ui-modal.js";
 import { onGenreModelChanged, GENEALOGY, META_GENRE_ORDER } from "./sjangre/genre-model.js";
-import { ytSpillelisteUrl, ytSpillelisteIder, nyPlanId, normaliserPlaner, planMedTittel } from "./visning/presentasjon-modell.js";
+import { lesNotater } from "./egne/egne-lager.js";
+import { finnNotat, harNotater } from "./egne/notat-modell.js";
+import { erStudentRolle } from "./felles/rolle.js";
+import { ytMaal, ytSpillelisteUrl, ytSpillelisteIder, nyPlanId, normaliserPlaner, planMedTittel } from "./visning/presentasjon-modell.js";
 
 const state = { ...sharedStateDefaults(), isTeacher: false };
 let erLaerer = false;
@@ -49,6 +52,9 @@ let tittelForslag = "Pensumutdrag";
 let tegnPlanlagt = false;
 // Tittelen heftet tegnes med nå (overlinjene på familie- og seksjonshodene).
 let tittelVist = "";
+
+// Studentens egne notater (v7.63), eller null når brukeren ikke har noen.
+let notater = null;
 
 const $ = (id) => document.getElementById(id);
 const h = escapeHtml;
@@ -84,6 +90,8 @@ function tegn() {
     deler: u.deler, form: u.form, erLaerer,
     skjul: SKJUL_I_STUDENTVISNING, skjulHub: SKJUL_I_HUBEN, punkterSkjult: synlighetGrunn().punkter,
   });
+  const egne = erStudentRolle() && !erLaerer && !SKJUL_I_STUDENTVISNING.egneLister ? lesNotater() : null;
+  notater = egne && harNotater(egne) ? egne : null;
   tittelForslag = foreslaaTittel(modell, { planTittel: u.plan?.tittel || "" });
   tegnPanel(u);
   tegnHefte(u);
@@ -165,7 +173,7 @@ function tegnDeler(u) {
   const el = $("utskrift-deler");
   if (!el) return;
   el.innerHTML = DELER.map((g) => {
-    const valg = g.valg.filter((v) => (!v.punkter || modell.punkterOk) && (!v.historie || modell.historierOk));
+    const valg = g.valg.filter((v) => (!v.punkter || modell.punkterOk) && (!v.historie || modell.historierOk) && (!v.notater || notater));
     if (!valg.length) return "";
     return `<fieldset class="utskrift-deler-gruppe"><legend>${h(g.gruppe)}</legend>${valg.map((v) =>
       `<label><input type="checkbox" data-del="${h(v.id)}"${u.deler[v.id] ? " checked" : ""}> ${h(v.navn)}</label>`).join("")}</fieldset>`;
@@ -485,6 +493,16 @@ function faktaHtml(k) {
   return setninger.length ? `<p class="h-fakta">${setninger.join(" ")}</p>` : "";
 }
 
+// Notatet studenten har skrevet på kortet, når «Notatene mine» er huket på.
+// `navn` står der notatet gjelder en låt på kortet, ikke kortet selv.
+function notatHtml(vis, navn = "") {
+  const n = modell.deler["notater.mine"] && notater && finnNotat(notater, vis);
+  if (!n) return "";
+  return `<div class="h-notat"><p class="h-notat-hode">Notatet mitt${navn ? ` til «${h(navn)}»` : ""}${n.spor ? " · Spør om dette i timen" : ""}</p>${n.tekst.trim() ? `<p class="h-notat-tekst">${h(n.tekst.trim())}</p>` : ""}</div>`;
+}
+
+const latnotaterHtml = (lytte) => lytte.map((l) => notatHtml(`yt:${ytMaal(l.url)?.video || ""}`, l.label)).join("");
+
 function artistKortHtml(k, d, kompakt, medNr) {
   // Kompakt form (v5.74): et lite bilde ved navnet i stedet for ingen; det gir
   // gjenkjenning uten å koste plass. CSS setter målene (20 × 24 mm).
@@ -504,6 +522,7 @@ function artistKortHtml(k, d, kompakt, medNr) {
         ${d["artist.punkter"] ? punkterHtml(k.punkter) : ""}
         ${beskrivelse}${verk}
         ${d["artist.lytte"] ? lyttHtml(k.lytte, medNr) : ""}
+        ${notatHtml(k.vis)}${latnotaterHtml(k.lytte)}
       </div>${bilde}
     </div>
   </article>`;
@@ -540,7 +559,7 @@ function sjangerKroppHtml(k, d, kompakt, medNr) {
   const beskrivelse = d["sjanger.beskrivelse"]
     ? (k.beskrivelse ? rt(k.beskrivelse) : mangler("Beskrivelsen er ikke skrevet ennå."))
     : "";
-  return `${d["sjanger.punkter"] ? punkterHtml(k.punkter) : ""}${beskrivelse}${koblingerHtml(k)}
+  return `${d["sjanger.punkter"] ? punkterHtml(k.punkter) : ""}${beskrivelse}${koblingerHtml(k)}${notatHtml(k.vis)}
     ${k.artister.map((a) => artistKortHtml(a, d, kompakt, medNr)).join("")}`;
 }
 
@@ -558,7 +577,7 @@ function sjangerKortHtml(k, d, kompakt, medNr) {
 function ordlisteHtml(liste, tittel) {
   if (!liste.length) return "";
   return `<div class="h-ordliste"><h3>${h(tittel)}</h3><dl>${liste.map((u) =>
-    `<div><dt>${h(u.navn)}</dt><dd>${renderInline(u.tekst, {})}</dd></div>`).join("")}</dl></div>`;
+    `<div><dt>${h(u.navn)}</dt><dd>${renderInline(u.tekst, {})}${notatHtml(u.vis)}</dd></div>`).join("")}</dl></div>`;
 }
 
 // Overlinja på hodene bærer heftets tittel (v5.74): Safari lager ingen
@@ -580,7 +599,7 @@ function familieHtml(F, d, kompakt, medNr) {
       <h1>${h(F.navn)}</h1>
       ${hode ? sjangerHodeHtml(hode, d) : ""}
     </header>
-    ${F.historie ? `<div class="h-historie"><h2>Historien om ${h(F.historie.navn)}</h2>${rt(F.historie.body)}</div>` : ""}
+    ${F.historie ? `<div class="h-historie"><h2>Historien om ${h(F.historie.navn)}</h2>${rt(F.historie.body)}${notatHtml(F.historie.vis)}</div>` : ""}
     ${hode ? sjangerKroppHtml(hode, d, kompakt, medNr) : ""}
     ${F.sjangre.map((k) => sjangerKortHtml(k, d, kompakt, medNr)).join("")}
     ${F.loseArtister.length ? `<div class="h-lose">${harKort ? `<h2 class="h-lose-hode">Flere artister i ${h(F.navn)}</h2>` : ""}${F.loseArtister.map((a) => artistKortHtml(a, d, kompakt, medNr)).join("")}</div>` : ""}
@@ -695,6 +714,7 @@ function bakteppeHtml(d) {
     ${d["tiaar.samfunn"] ? `<h3 class="h-del">Samfunn</h3>${tekst(b.samfunn)}` : ""}
     ${d["tiaar.teknologi"] ? `<h3 class="h-del">Teknologi</h3>${tekst(b.teknologi)}` : ""}
     ${b.innovasjoner.length ? `<h3 class="h-del">Innovasjoner i tiåret</h3><p class="h-innov-liste">${b.innovasjoner.map((t) => `${h(t.navn)}${t.aar ? ` (${t.aar})` : ""}`).join(" · ")}</p>` : ""}
+    ${notatHtml(b.vis)}
   </article>`);
   return `<section class="h-seksjon h-nyside h-bakteppe" data-toc="bakteppe" style="--farge:var(--icon-tiar)">${seksjonHode("Bakteppe", "Tiårene")}${tiaar.join("")}</section>`;
 }
@@ -714,7 +734,7 @@ function techKortHtml(t, d, kompakt) {
     <h3 class="h-kort-navn">${h(t.navn)}${d["tech.fakta"] && aar ? ` <span class="h-aar">${h(aar)}</span>` : ""}</h3>
     ${d["tech.fakta"] && fakta.length ? `<p class="h-fakta">${fakta.join(" · ")}</p>` : ""}
     <div class="h-kort-kropp${bilde ? "" : " uten-bilde"}">
-      <div class="h-kort-tekst">${d["tech.punkter"] ? punkterHtml(t.punkter) : ""}${beskrivelse}</div>${bilde}
+      <div class="h-kort-tekst">${d["tech.punkter"] ? punkterHtml(t.punkter) : ""}${beskrivelse}${notatHtml(t.vis)}</div>${bilde}
     </div>
   </article>`;
 }
@@ -726,12 +746,12 @@ function innovasjonerHtml(d, kompakt) {
 
 function instrumenterHtml() {
   if (!modell.instrumenter.length) return "";
-  const deler = modell.instrumenter.map((i) => `<article class="h-instrument"><h2>${h(i.tittel)}</h2>${i.body.trim() ? rt(i.body) : mangler("Sammendraget er ikke skrevet ennå.")}</article>`);
+  const deler = modell.instrumenter.map((i) => `<article class="h-instrument"><h2>${h(i.tittel)}</h2>${i.body.trim() ? rt(i.body) : mangler("Sammendraget er ikke skrevet ennå.")}${notatHtml(i.vis)}</article>`);
   return `<section class="h-seksjon h-nyside h-instrumenter" data-toc="instrumenter" style="--farge:var(--icon-instrumenter)">${seksjonHode("Instrumenter", "Instrumentenes utvikling")}${deler.join("")}</section>`;
 }
 
 function siderHtml() {
-  return modell.sider.map((s) => `<section class="h-seksjon h-nyside h-side" data-toc="side:${h(s.id)}" style="--farge:var(--icon-store-bildet)">${seksjonHode("Det store bildet", s.tittel)}${s.body.trim() ? rt(s.body) : mangler("Teksten er ikke skrevet ennå.")}</section>`).join("");
+  return modell.sider.map((s) => `<section class="h-seksjon h-nyside h-side" data-toc="side:${h(s.id)}" style="--farge:var(--icon-store-bildet)">${seksjonHode("Det store bildet", s.tittel)}${s.body.trim() ? rt(s.body) : mangler("Teksten er ikke skrevet ennå.")}${notatHtml(s.vis)}</section>`).join("");
 }
 
 // «Spill hele lista» (v5.74): én YouTube-lenke som spiller alle videoene i
@@ -757,7 +777,7 @@ function lyttelisteHtml() {
   if (!modell.lytteliste.length) return "";
   // Eksempler valgt utenom kortene (v5.77) står sist, bak et lite skille når
   // lista også har kortenes egne.
-  const rad = (l) => `<div class="h-lytte-rad"><span class="h-nr">${l.nr}</span><span>${h(l.artist)}: «${h(l.label)}»${h(musicExampleLabel(l))}<span class="h-url">${h(kortUrl(l.url))}</span></span></div>`;
+  const rad = (l) => `<div class="h-lytte-rad"><span class="h-nr">${l.nr}</span><span>${h(l.artist)}: «${h(l.label)}»${h(musicExampleLabel(l))}<span class="h-url">${h(kortUrl(l.url))}</span>${l.valgt ? notatHtml(l.vis) : ""}</span></div>`;
   const egne = modell.lytteliste.filter((l) => !l.valgt).map(rad);
   const valgte = modell.lytteliste.filter((l) => l.valgt).map(rad);
   const skille = egne.length && valgte.length ? `<p class="h-lytte-skille">Valgt i tillegg til kortene</p>` : "";

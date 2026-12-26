@@ -163,6 +163,7 @@ export function planTilUtvalg(stopp, artister = []) {
 // (js/felles/feature-flags.js, PUNKTER_BARE_I_PRESENTASJON), og
 // `historie: true` det som bare vises når historiene er åpne for brukeren
 // (læreren, eller studenten når metasjangerhistorier-flagget er av).
+// `notater: true` vises bare for en student som har egne notater (v7.63).
 export const DELER = [
   // Historien om metasjangeren (v6.42, brukerbestilling 2026-10-06): først i
   // hvert metasjanger-kapittel. Av som standard, siden en historie er flere
@@ -204,6 +205,11 @@ export const DELER = [
   { gruppe: "Foran og bak", valg: [
     { id: "foran.tidslinje", navn: "Tidslinje over utvalget" },
     { id: "bak.lytteliste", navn: "Lytteliste" },
+  ] },
+  // Studentens egne notater (v7.63, js/egne/notat-modell.js). Av som standard,
+  // siden heftet kan deles ut til andre.
+  { gruppe: "Egne notater", valg: [
+    { id: "notater.mine", navn: "Notatene mine", standard: false, notater: true },
   ] },
 ];
 

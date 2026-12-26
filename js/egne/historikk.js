@@ -18,16 +18,12 @@ import { lesHistorikk, endreHistorikk, HISTORIKK_HENDELSE } from "./egne-lager.j
 import { folgKortene } from "../ui/hodeknapper.js";
 import { topOpenModal } from "../ui/ui-modal.js";
 import { kvitter } from "../ui/kvittering.js";
-import { erStudentRolle } from "../felles/rolle.js";
+import { erStudentRolle, erStudent } from "../felles/rolle.js";
 import { SKJUL_I_STUDENTVISNING } from "../felles/feature-flags.js";
 import { escapeHtml } from "../felles/util.js";
 
 const SETT_ETTER_MS = 2000;
 
-// En innlogget lærer kan ha valgt Student på forsiden før. Det er fortsatt
-// læreren som åpner kortene.
-const erLaerer = () => ["is-teacher", "laerer-okt"].some((k) => document.body.classList.contains(k));
-export const erStudent = () => erStudentRolle() && !erLaerer();
 const aktiv = () => erStudent() && !SKJUL_I_STUDENTVISNING.egneLister;
 
 const HAKE_SVG = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>';

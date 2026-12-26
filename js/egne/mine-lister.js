@@ -3,9 +3,10 @@
 // ----------------------------------------------------------------------------
 //  Bokmerket i toppmenyen åpner oversikten over listene, og en liste åpnes i
 //  sitt eget vindu oppå. Kortene åpnes oppå lista igjen, så ← fører tilbake.
-//  Oversikten har to faner (v7.62): listene, og «Sett og hørt», som tegnes av
-//  js/egne/sett-og-hort.js. Nederst står sikkerhetskopien og «Slett alt» for
-//  begge, siden alt bare ligger i nettleseren (js/egne/egne-lager.js).
+//  Oversikten har tre faner: listene, «Sett og hørt» (v7.62, tegnes av
+//  js/egne/sett-og-hort.js) og «Notater» (v7.63, js/egne/notater-fane.js).
+//  Nederst står sikkerhetskopien og «Slett alt» for alle tre, siden alt bare
+//  ligger i nettleseren (js/egne/egne-lager.js).
 //
 //  En post vises med navnet kortet har nå. Er kortet skjult, slettet eller
 //  omdøpt, står navnet som ble lagret, og «ikke tilgjengelig nå».
@@ -25,12 +26,18 @@ import {
 } from "./egne-modell.js";
 import { kopiTekst, kopiFilnavn, lesKopi } from "./egne-kopi.js";
 import { flettHistorikk, harHistorikk } from "./historikk-modell.js";
+import { flettNotater, harNotater } from "./notat-modell.js";
 import { initHistorikk } from "./historikk.js";
+import { initNotater } from "./notat.js";
+import { tegnNotater } from "./notater-fane.js";
 import { tegnSettOgHort, settOgHortTikk } from "./sett-og-hort.js";
 import { slaaOpp, navnFor, postNavn, lytt, apnePost } from "./oppslag.js";
 import { byggVindu, erApen, typeOgNavn } from "./vindu.js";
 import { listeLenke, erListeLenke, lesListeLenke } from "./egne-lenke.js";
-import { lesLister, endreLister, lesHistorikk, endreHistorikk, slettAlt, kanLagre, lyttPaaAndreFaner, LISTER_HENDELSE, HISTORIKK_HENDELSE } from "./egne-lager.js";
+import {
+  lesLister, endreLister, lesHistorikk, endreHistorikk, lesNotater, endreNotater, slettAlt, kanLagre, lyttPaaAndreFaner,
+  LISTER_HENDELSE, HISTORIKK_HENDELSE, NOTAT_HENDELSE,
+} from "./egne-lager.js";
 import { initListeKnapp, nyListe, ulagret } from "./liste-knapp.js";
 import { modalOpen, modalClose, kobleFanePiler, sporTekst, bekreft, melding, delLenke } from "../ui/ui-modal.js";
 import { kvitter } from "../ui/kvittering.js";
@@ -53,7 +60,7 @@ const DELT_ID = "modal-delt-liste";
 
 // --- Oversikten -------------------------------------------------------------
 
-const FANER = [["lister", "Lister"], ["sett", "Sett og hørt"]];
+const FANER = [["lister", "Lister"], ["sett", "Sett og hørt"], ["notater", "Notater"]];
 let fane = "lister";
 
 function oversikt() {
@@ -71,6 +78,7 @@ function oversikt() {
       <div id="ml-lister"></div>
     </div>
     <div role="tabpanel" id="ml-panel-sett" aria-labelledby="ml-fane-sett"></div>
+    <div role="tabpanel" id="ml-panel-notater" aria-labelledby="ml-fane-notater"></div>
     <section class="ml-lagring" aria-label="Lagring og kopi">
       <p id="ml-lagring-tekst"></p>
       <div class="ml-knapperad">
@@ -111,6 +119,7 @@ function tegnOversikt() {
     document.getElementById(`ml-panel-${id}`).hidden = !valgt;
   }
   if (fane === "sett") tegnSettOgHort(document.getElementById("ml-panel-sett"));
+  if (fane === "notater") tegnNotater(document.getElementById("ml-panel-notater"));
   const lister = sortert(lesLister());
   el.innerHTML = lister.length
     ? `<ul class="ml-rader">${lister.map((l) => `<li><button type="button" class="ml-rad" data-ml-liste="${l.id}"><span class="ml-navn">${escapeHtml(l.navn)}</span><span class="ml-info">${tallTekst(l)}</span><span class="ml-pil" aria-hidden="true">›</span></button></li>`).join("")}</ul>`
@@ -119,9 +128,9 @@ function tegnOversikt() {
   const tekst = document.getElementById("ml-lagring-tekst");
   tekst.classList.toggle("ml-advarsel", !kan);
   tekst.textContent = kan
-    ? "Listene, og det du har sett og hørt, er bare lagret i denne nettleseren. Det kan forsvinne hvis du sletter nettleserdata, eller hvis du bruker Safari og det går mer enn sju dager mellom besøkene. Ta en kopi av det du vil beholde."
+    ? "Listene, notatene og det du har sett og hørt, er bare lagret i denne nettleseren. Det kan forsvinne hvis du sletter nettleserdata, eller hvis du bruker Safari og det går mer enn sju dager mellom besøkene. Ta en kopi av det du vil beholde."
     : "Nettleseren lagrer ikke det du gjør her. Det forsvinner når du lukker siden. Ta en kopi hvis du vil beholde det.";
-  const tomt = !lister.length && !harHistorikk(lesHistorikk());
+  const tomt = !lister.length && !harHistorikk(lesHistorikk()) && !harNotater(lesNotater());
   for (const v of ["kopi", "slett-alt"]) document.querySelector(`#${OVERSIKT_ID} [data-ml="${v}"]`).disabled = tomt;
 }
 
@@ -133,8 +142,9 @@ export function apneMineLister() {
 
 // --- Kopien -----------------------------------------------------------------
 
-function lastNed(data, filnavn, historikk = null) {
-  const url = URL.createObjectURL(new Blob([kopiTekst(data, historikk)], { type: "application/json" }));
+// `resten`: historikken og notatene, bare i kopien av alt.
+function lastNed(data, filnavn, resten = {}) {
+  const url = URL.createObjectURL(new Blob([kopiTekst(data, resten)], { type: "application/json" }));
   const a = document.createElement("a");
   a.href = url;
   a.download = filnavn;
@@ -144,7 +154,7 @@ function lastNed(data, filnavn, historikk = null) {
   setTimeout(() => URL.revokeObjectURL(url), 10000);
 }
 
-const taKopi = () => lastNed(lesLister(), kopiFilnavn(), lesHistorikk());
+const taKopi = () => lastNed(lesLister(), kopiFilnavn(), { historikk: lesHistorikk(), notater: lesNotater() });
 
 async function hentKopi(fil) {
   let tekst = "";
@@ -155,16 +165,21 @@ async function hentKopi(fil) {
   endreLister((d) => { r = flett(d, kopi.data); return r.data; });
   let h = 0;
   if (harHistorikk(kopi.historikk)) endreHistorikk((d) => { const f = flettHistorikk(d, kopi.historikk); h = f.nye; return f.data; });
+  let n = null;
+  if (harNotater(kopi.notater)) endreNotater((d) => { n = flettNotater(d, kopi.notater); return n.nye + n.oppdatert ? n.data : d; });
   if (r.utenPlass) { melding(`${r.utenPlass} av listene fikk ikke plass. Slett noen lister og hent kopien igjen.`); return; }
+  if (n?.utenPlass) { melding(`${n.utenPlass} av notatene fikk ikke plass. Slett noen notater og hent kopien igjen.`); return; }
   const deler = [];
   if (r.nye) deler.push(`${r.nye} ${r.nye === 1 ? "liste" : "lister"} hentet`);
   if (r.oppdatert) deler.push(`${r.oppdatert} oppdatert`);
+  if (n?.nye) deler.push(`${n.nye} ${n.nye === 1 ? "notat" : "notater"} hentet`);
+  if (n?.oppdatert) deler.push(`${n.oppdatert} ${n.oppdatert === 1 ? "notat" : "notater"} oppdatert`);
   if (h) deler.push(`${h} ${h === 1 ? "ny" : "nye"} i Sett og hørt`);
   kvitter(deler.join(", ") || "Alt i kopien fantes fra før");
 }
 
 async function sporSlettAlt() {
-  const ok = await bekreft("Alle listene dine, og alt du har sett og hørt, blir slettet fra denne nettleseren. Det kan ikke angres. Har du en kopi, kan du hente det tilbake fra den.",
+  const ok = await bekreft("Alle listene og notatene dine, og alt du har sett og hørt, blir slettet fra denne nettleseren. Det kan ikke angres. Har du en kopi, kan du hente det tilbake fra den.",
     { tittel: "Slette alt?", ja: "Slett alt", farlig: true });
   if (!ok) return;
   slettAlt();
@@ -493,6 +508,7 @@ function sjekkVentende() {
 export function initMineLister() {
   initListeKnapp({ navn: navnFor });
   initHistorikk();
+  initNotater();
   document.querySelectorAll("[data-lister]").forEach((a) => a.addEventListener("click", (e) => {
     e.preventDefault();
     apneMineLister();
@@ -500,6 +516,7 @@ export function initMineLister() {
   lyttPaaAndreFaner();
   document.addEventListener(LISTER_HENDELSE, mineListerTikk);
   document.addEventListener(HISTORIKK_HENDELSE, mineListerTikk);
+  document.addEventListener(NOTAT_HENDELSE, mineListerTikk);
   document.addEventListener("pensum:synlighet", mineListerTikk);
   document.addEventListener("click", (e) => {
     const b = e.target.closest?.("[data-lagre-time]");

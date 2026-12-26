@@ -236,6 +236,12 @@
 .h-kobling-hode .h-etikett { color: var(--h-demp2); font-weight: 500; }
 .h-kobling .rt { font-size: 9.5pt; }
 
+/* Studentens egne notater (v7.63), på kortet de er skrevet på. */
+.h-notat { margin: 3mm 0 0; padding-left: 3mm; border-left: 0.5mm solid var(--h-demp2); font-size: 9.5pt; break-inside: avoid; }
+.hefte .h-notat p { margin: 0; }
+.h-notat-hode { font-weight: 600; }
+.h-notat-tekst { white-space: pre-wrap; overflow-wrap: anywhere; }
+
 /* «Spill hele lista» med QR-kode øverst i lytteseksjonen (v5.74). */
 .h-lytte-alle { margin: 0 0 5mm; }
 .h-qr-rad { display: flex; gap: 5mm; align-items: center; }

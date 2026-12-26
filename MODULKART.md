@@ -5,7 +5,7 @@ Kartet lages av `tools/modulkart.js` og skal ikke redigeres for hånd: endre inn
 i fila og kjør `./bump.sh` (eller `node tools/modulkart.js`). Pre-push-kroken og GitHub
 stopper et kart som ikke stemmer med filene.
 
-147 filer i 12 mapper.
+150 filer i 12 mapper.
 
 | Mappe | Innhold | Filer |
 |---|---|---|
@@ -16,7 +16,7 @@ stopper et kart som ikke stemmer med filene.
 | `js/laerer/` | Lærersiden | 9 |
 | `js/forslag/` | Endringsforslag | 3 |
 | `js/utskrift/` | Utskrift | 2 |
-| `js/egne/` | Mine lister | 11 |
+| `js/egne/` | Mine lister | 14 |
 | `js/ui/` | Byggeklosser for skjermen | 18 |
 | `js/data/` | Data | 17 |
 | `js/felles/` | Felles hjelpere | 18 |
@@ -177,6 +177,9 @@ Studentenes egne lister over kort og lytteeksempler, og hva de har sett og hørt
 | `historikk.js` | SETT OG HØRT — registreringen, «Hørt»-knappen og haken (v7.62) |
 | `liste-knapp.js` | MINE LISTER — «Legg til i liste» på kortene og radene (v7.60) |
 | `mine-lister.js` | MINE LISTER — vinduene (v7.60) |
+| `notat-modell.js` | NOTATER — modellen (v7.63, trinn 4 i git ignore/egne-lister-plan.md) |
+| `notat.js` | NOTATER — ikonet og feltet på kortene og i spilleren (v7.63) |
+| `notater-fane.js` | NOTATER — fanen i Mine lister (v7.63) |
 | `oppslag.js` | MINE LISTER — oppslaget: navn og tilgjengelighet for én adresse |
 | `sett-og-hort.js` | SETT OG HØRT — fanen i Mine lister, og «Hva mangler jeg?» (v7.62) |
 | `vindu.js` | MINE LISTER — byggeklossene vinduene deler (v7.62, lå i mine-lister.js) |

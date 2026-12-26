@@ -102,7 +102,15 @@ Ingen innlogging for studentene – de åpner bare lenken og bidrar.
   hake i Finn artister. Historikken ligger for seg selv i nettleseren
   (localStorage `pensum-historikk`), følger med i «Ta kopi», men aldri i en delt
   liste. Studenten kan slå den av og tømme den. Det en innlogget lærer åpner,
-  registreres aldri (`erStudent` i `js/egne/historikk.js`).
+  registreres aldri (`erStudent` i `js/felles/rolle.js`).
+  Fanen **Notater** (v7.63) samler det studenten har skrevet på kortene og i
+  spilleren. Notatarket i tittellinja åpner et felt som lagrer av seg selv
+  (inntil 2000 tegn, ett notat per kort). Er «Spør om dette i timen» huket av,
+  står notatet øverst i fanen, og alle spørsmålene kan kopieres samlet.
+  Notatene ligger for seg selv i nettleseren (localStorage `pensum-notater`),
+  følger med i «Ta kopi», men aldri i en delt liste, og læreren ser dem ikke. I
+  utskriften er «Notatene mine» et eget valg som er av til studenten huker det
+  på.
 - **Sanntid**: alle ser endringer umiddelbart (Firebase Firestore).
 - **Lærermodus** (Google-innlogging): Skrivebord med arbeidsflyt-innboks og
   sjekk-fremdrift per innholdskategori, Oversikt over pensumets form og hull,

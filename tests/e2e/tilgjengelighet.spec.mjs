@@ -222,6 +222,29 @@ test("sett og hørt: fanen, det som mangler, spilleren og haken i galleriet", as
   await sjekk(page, testInfo, "spilleliste-hort", { inkluder: "#modal-spilleliste" });
 });
 
+test("notater: feltet på kortet og i spilleren, og fanen", async ({ page }, testInfo) => {
+  await falskYouTube(page.context());
+  await skrivDok("content", "synlighet", { ...INNHOLD.synlighet, student: { ...INNHOLD.synlighet.student, egneLister: false } });
+  await forbered(page);
+  await page.addInitScript(() => localStorage.setItem("pensum-notater", JSON.stringify({ v: 1, notater: {
+    "artist:muddy": { tekst: "Hvorfor Chicago?", spor: true, navn: "Muddy Waters", endret: 2 },
+    "artist:borte": { tekst: "Husk", spor: false, navn: "Slettet artist", endret: 1 },
+  } })));
+  await apne(page, "/index.html?vis=artist:muddy");
+  await expect(page.locator("#modal-detail .notat-vist")).toBeVisible();
+  await sjekk(page, testInfo, "kort-med-notat", { inkluder: "#modal-detail" });
+  await page.locator("#modal-detail .notat-vist").click();
+  await expect(page.locator("#modal-detail textarea")).toBeFocused();
+  await sjekk(page, testInfo, "kort-notatfelt", { inkluder: "#modal-detail" });
+  await apne(page, "/index.html?vis=yt:abcdefghijk");
+  await page.locator("#modal-yt .notat-knapp").click();
+  await sjekk(page, testInfo, "spiller-notatfelt", { inkluder: "#modal-yt" });
+  await apne(page, "/index.html?lister=1");
+  await page.getByRole("tab", { name: "Notater" }).click();
+  await expect(page.locator("#nt-spor .ml-navn")).toHaveText(["Muddy Waters"]);
+  await sjekk(page, testInfo, "notater-fanen", { inkluder: "#modal-mine-lister" });
+});
+
 test("forslagsskjemaet", async ({ page }, testInfo) => {
   await forbered(page);
   await apne(page, "/student.html");

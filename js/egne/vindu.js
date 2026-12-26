@@ -29,19 +29,21 @@ export function byggVindu(id, tittel, kropp) {
 
 export const erApen = (id) => !!document.getElementById(id)?.classList.contains("open");
 
-// Radene i en <ul>: { nokkel, klasse, navn, inni, etter }. `inni` er det som
-// står i knappen, og `etter` det som står ved siden av den. `navn` er for
-// skjermleseren når innholdet i knappen ikke sier nok.
+// Radene i en <ul>: { nokkel, klasse, navn, inni, etter, borte }. `inni` er det
+// som står i knappen, og `etter` det som står ved siden av den. `navn` er for
+// skjermleseren når innholdet i knappen ikke sier nok. `borte`: raden kan ikke
+// åpnes, så innholdet står uten knapp.
 export function settRader(ul, rader) {
   const fokus = document.activeElement;
   const plass = [...ul.children].findIndex((li) => li.contains(fokus));
   const gamle = new Map([...ul.children].map((li) => [li.dataset.rad, li]));
   ul.replaceChildren(...rader.map((r) => {
+    const tag = r.borte ? "span" : "button";
     let li = gamle.get(r.nokkel);
-    if (!li) {
+    if (li?.firstElementChild.localName !== tag) {
       li = document.createElement("li");
       li.dataset.rad = r.nokkel;
-      li.innerHTML = `<button type="button"></button>${r.etter || ""}`;
+      li.innerHTML = `<${tag}${r.borte ? "" : ' type="button"'}></${tag}>${r.etter || ""}`;
     }
     li.className = r.radklasse || "ml-post";
     const b = li.firstElementChild;
@@ -52,7 +54,8 @@ export function settRader(ul, rader) {
   }));
   if (plass === -1 || fokus === document.activeElement) return;
   // Er raden borte, går fokuset til den som har tatt plassen.
-  const nabo = ul.children[Math.min(plass, ul.children.length - 1)]?.lastElementChild;
+  const neste = ul.children[Math.min(plass, ul.children.length - 1)];
+  const nabo = neste && [...neste.querySelectorAll("button")].pop();
   (ul.contains(fokus) ? fokus : nabo)?.focus({ preventScroll: true });
 }
 

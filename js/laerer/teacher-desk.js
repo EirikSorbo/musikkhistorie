@@ -307,7 +307,7 @@ const SYNLIGHET_RADER = [
   { id: "horEtter", navn: "«Hør etter» på sjangerkortene", student: ["horEtter"] },
   { id: "viktighet", navn: "Viktighetsgraden", student: ["viktighetsgrad"] },
   { id: "fraTimene", navn: "«Fra timene» (delte timer bak Visning-ikonet og i Spillelister)", student: ["fraTimene"] },
-  { id: "egneLister", navn: "Mine lister (studentenes egne lister, og hva de har sett og hørt. Lagret i nettleseren deres)", student: ["egneLister"] },
+  { id: "egneLister", navn: "Mine lister (studentenes egne lister og notater, og hva de har sett og hørt. Lagret i nettleseren deres)", student: ["egneLister"] },
   { id: "omHistorie", navn: "Om historie", hub: ["sb-om-historie"] },
   { id: "rotter", navn: "Røtter", hub: ["sb-rotter"] },
   { id: "himmel", navn: "Sjangerhimmelen", hub: ["sb-himmel"] },

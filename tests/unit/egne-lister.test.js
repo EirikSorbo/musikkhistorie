@@ -115,7 +115,7 @@ test("kopien leses tilbake uendret, og fremmede filer avvises med en forklaring"
   assert.match(lesKopi('{"artists":[]}').feil, /ikke en kopi/);
   assert.match(lesKopi("null").feil, /ikke en kopi/);
   assert.match(lesKopi(JSON.stringify({ type: KOPI_TYPE, v: 99, lister: [] })).feil, /nyere utgave/);
-  assert.match(lesKopi(JSON.stringify({ type: KOPI_TYPE, v: 1, lister: [] })).feil, /ingen lister/);
+  assert.match(lesKopi(JSON.stringify({ type: KOPI_TYPE, v: 1, lister: [] })).feil, /ingenting i denne/);
 });
 
 test("å hente fra kopi sletter ingen lister, og den som er endret sist beholdes", () => {
