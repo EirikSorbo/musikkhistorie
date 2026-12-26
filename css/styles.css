@@ -5026,6 +5026,8 @@ body:not(.presentasjon) #modal-decade-view .dv-nav { margin-top: auto; padding-t
    gjennomgang av en time skal det være med. */
 body.role-student .nav .nav-icon.nav-lister { display: inline-flex; }
 html.skjul-egne-lister body.role-student :is(.nav-icon.nav-lister, .liste-knapp, .kort-liste) { display: none !important; }
+body.role-student .nav .nav-icon.nav-quiz { display: inline-flex; }
+html.skjul-quiz .nav .nav-icon.nav-quiz { display: none !important; }
 body.presentasjon:not(.pres-gjennomgang) :is(.liste-knapp, .kort-liste) { display: none !important; }
 .modal-head .liste-knapp { padding: 5px 9px; min-width: 34px; display: inline-flex; align-items: center; justify-content: center; margin-right: 2px; color: var(--muted); }
 :is(.liste-knapp, .kort-liste) svg { display: block; }
@@ -5194,6 +5196,7 @@ button.ml-apne:hover .ml-navn { color: var(--accent-2); }
 .qz-topp { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px 16px; margin-bottom: 14px; }
 .qz-tall { margin: 0; font-size: 0.9rem; }
 .qz-styring { display: flex; flex-wrap: wrap; gap: 10px 14px; margin-bottom: 6px; }
+.qz-sist { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin: 0 0 14px; padding: 10px 14px; background: var(--surface-2); font-size: 0.9rem; }
 .qz-sok { flex: 1 1 220px; min-width: 0; padding: 8px 11px; font-size: 0.9rem; }
 .qz-styring .vis-velger { flex-wrap: wrap; }
 .qz [hidden], .modal-quiz [hidden], #qi-fot[hidden] { display: none; }
@@ -5417,6 +5420,56 @@ body.presentasjon .qp-styring { padding-right: 520px; }
 .qm-tallrad input { flex: 1; min-width: 0; font-size: 1.7rem; font-weight: 700; text-align: center; font-variant-numeric: tabular-nums; }
 #qm-glid { width: 100%; height: 34px; margin: 0; accent-color: var(--accent); }
 .qm-ender { display: flex; justify-content: space-between; margin: 0 0 18px; font-size: 0.88rem; color: var(--muted); }
+
+/* ----- Solo (v7.68, js/quiz/solo.js). Svarene ser ut som på mobilen og lerretet. ----- */
+body.presentasjon:not(.pres-gjennomgang) .gx-solo-btn { display: none; }
+#so-kropp { max-width: 44rem; }
+body.presentasjon #so-kropp { padding-bottom: 90px; }
+.so-gruppe { margin-top: 20px; }
+.so-gruppe:first-child { margin-top: 0; }
+.so-gruppe h3 { margin: 0; padding-bottom: 6px; border-bottom: 1px solid var(--line-strong); font-size: 1rem; }
+.so-gruppe ul, .so-gjennom { margin: 0; padding: 0; list-style: none; }
+.so-quiz { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 56px; padding: 8px 6px; border: 0; border-bottom: 1px solid var(--line); background: none; font: inherit; text-align: left; color: var(--text); cursor: pointer; }
+.so-quiz:hover { background: var(--surface-2); }
+.so-navn { flex: 1; min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
+.so-navn small { display: block; margin-top: 2px; font-size: 0.84rem; font-weight: 400; color: var(--muted); }
+.so-status { flex: none; font-size: 0.84rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.so-kode { margin: 22px 0 0; font-size: 0.9rem; }
+.so-kode a { color: var(--accent-2); }
+/* En quiz kan ikke skrives ut eller legges i en liste. */
+#modal-solo .modal-head :is(.utskrift-ta-med, .liste-knapp) { display: none !important; }
+@media (max-width: 600px) { .so-spill .qz-luft { display: none; } }
+.so-klokkevalg { display: flex !important; align-items: center !important; flex-wrap: wrap; }
+.so-klokkevalg select { min-height: 40px; }
+.so-spm { margin: 16px 0 18px; font-family: var(--font-display); font-size: 1.45rem; line-height: 1.25; text-wrap: balance; overflow-wrap: anywhere; }
+.so-spm:focus, .so-slutt h3:focus { outline: none; }
+.so-bilde { display: block; max-width: 100%; max-height: 38vh; margin: 0 0 16px; }
+.so-lyd { display: block; width: 100%; margin: 0 0 16px; }
+.so-spill .qp-klokke { margin-bottom: 14px; }
+.so-spill .qp-klokke b { font-size: 1rem; }
+.so-spill .qp-spor { height: 6px; }
+.so-spill .qm-hint { margin-top: 0; }
+.so-spill .qp-svar.fasit { gap: 10px; font-size: 1.08rem; }
+.so-spill .qp-svar.fasit li { min-height: 66px; padding: 8px 14px 8px 8px; gap: 14px; box-sizing: border-box; }
+.so-spill .qp-merke { font-size: 1.08rem; }
+.so-spill .qp-svar .feil.mitt { border-color: var(--danger-text); color: var(--text); }
+.so-spill .qp-svar .feil.mitt > svg { color: var(--danger-text); }
+.so-skriv label { display: block; margin-bottom: 6px; font-weight: 600; font-size: 0.95rem; }
+.so-skriv input { width: 100%; box-sizing: border-box; padding: 12px 14px; font-size: 1.2rem; }
+.so-skriv .muted { margin: 6px 0 0; font-size: 0.88rem; }
+.so-fasit { margin: 0; font-size: 1.3rem; font-weight: 700; overflow-wrap: anywhere; }
+.so-fasit .muted { font-size: 0.88rem; font-weight: 400; }
+.so-dom { display: flex; align-items: center; gap: 8px; margin: 16px 0 0; font-size: 1.05rem; font-weight: 700; }
+.so-dom svg, .so-gjennom > li > svg { flex: none; width: 20px; height: 20px; }
+.so-dom.rett, .so-gjennom > .rett > svg { color: var(--green-800); }
+.so-dom.feil, .so-gjennom > .feil > svg { color: var(--danger-text); }
+.so-note { margin: 10px 0 0; line-height: 1.5; }
+.so-kort { margin: 10px 0 0; font-size: 0.92rem; }
+.so-slutt h3 { margin: 0 0 4px; font-family: var(--font-display); font-size: 1.7rem; }
+.so-gjennom { margin-top: 22px; }
+.so-gjennom > li { display: flex; gap: 12px; padding: 14px 0; border-top: 1px solid var(--line); }
+.so-gjennom div { min-width: 0; }
+.so-gjennom p { margin: 0 0 4px; line-height: 1.45; overflow-wrap: anywhere; }
 
 /* Øv på lista (v7.64, js/egne/oving.js): ett kort om gangen. Høyden er fast nok
    til at knappene ikke flytter seg fra kort til kort. */

@@ -35,6 +35,9 @@ import { openTime, timeTilgjengelig } from "./explore-timer.js";
 import { openSlide } from "../visning/slide-kort.js";
 import { finnSlide, slidesLastet, onSlidesEndret } from "../visning/slides-liste.js";
 import { finnQuizPost, quizerLastet, onQuizerEndret } from "../quiz/quiz-liste.js";
+import { finnApen } from "../quiz/apne-quizer.js";
+import { apneSoloQuiz } from "../quiz/quiz-inngang.js";
+import { erStudentRolle } from "../felles/rolle.js";
 import { openSubgenreList, openUndersjangre } from "./explore-sjanger.js";
 import { openPlateselskap, openPlateselskaper } from "./explore-plateselskap.js";
 import { finnSelskapId, plateselskapeneSynlige, plateselskapSynlig } from "../felles/plateselskaper.js";
@@ -112,12 +115,17 @@ export function apneMaal(apne) {
     case "artister": return void opts.onOpenArtister?.();
     case "time": return openTime(apne.id);
     case "slide": return void openSlide(apne.id);
-    // Spillvinduet hentes først her, så ingen andre laster det.
-    case "quiz": return void import("../quiz/quiz-spill.js").then((m) => m.apneSpillFor(apne.id)).catch((e) => console.warn("Quizen lot seg ikke åpne:", e?.message || e));
+    // Læreren får spillet i timen (hentes først her), studentene tar quizen alene.
+    case "quiz":
+      if (iGjennomgang() || !finnQuizPost(apne.id)) return void apneSoloQuiz(apne.id);
+      return void import("../quiz/quiz-spill.js").then((m) => m.apneSpillFor(apne.id)).catch((e) => console.warn("Quizen lot seg ikke åpne:", e?.message || e));
     case "plateselskap": return openPlateselskap(apne.id);
     case "plateselskaper": return openPlateselskaper();
   }
 }
+
+// Gjennomgangen av en delt time (presentasjon.js): også læreren er student der.
+const iGjennomgang = () => document.body.classList.contains("pres-gjennomgang");
 
 // Hva et mål trenger før det kan åpnes. «vent» = prøv igjen ved neste
 // snapshot; «finnes-ikke» = data har landet og målet er borte (slettet kort,
@@ -162,10 +170,13 @@ function klarFor(apne, s) {
     case "slide":
       if (finnSlide(apne.id)) return "klar";
       return slidesLastet() ? "finnes-ikke" : "vent";
-    // En quiz (v7.67): lista leses bare for læreren, som slidene.
+    // En quiz (v7.67): lista leses bare for læreren, som slidene. Studentene har
+    // de åpne (v7.68), som kommer med innholdet.
     case "quiz":
       if (finnQuizPost(apne.id)) return "klar";
-      return quizerLastet() ? "finnes-ikke" : "vent";
+      if (quizerLastet()) return "finnes-ikke";
+      if (!iGjennomgang() && (erLaerer() || !erStudentRolle())) return "vent";
+      return finnApen(apne.id) ? "klar" : s.contentLoaded ? "finnes-ikke" : "vent";
     // Oversikten tegnes av treet, periodene (genreDescriptions) og artistene.
     case "oversikt":
       return isGenreModelReady() && s.artistsLoaded && s.genreDescsLoaded ? "klar" : "vent";

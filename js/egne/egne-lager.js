@@ -19,11 +19,13 @@ import { normaliserLister, tomt } from "./egne-modell.js";
 import { normaliserHistorikk, tomHistorikk } from "./historikk-modell.js";
 import { normaliserNotater, tommeNotater } from "./notat-modell.js";
 import { normaliserOving, tomOving } from "./oving-modell.js";
+import { normaliserSolo, tomSolo } from "../quiz/solo-resultat.js";
 
 export const LISTER_HENDELSE = "pensum:lister-endret";
 export const HISTORIKK_HENDELSE = "pensum:historikk-endret";
 export const NOTAT_HENDELSE = "pensum:notater-endret";
 export const OVING_HENDELSE = "pensum:oving-endret";
+export const SOLO_HENDELSE = "pensum:solo-endret";
 
 function lagLager({ nokkel, hendelse, normaliser, tomt: nytt }) {
   const skadetNokkel = `${nokkel}-skadet`;
@@ -86,7 +88,8 @@ const lister = lagLager({ nokkel: "pensum-lister", hendelse: LISTER_HENDELSE, no
 const historikk = lagLager({ nokkel: "pensum-historikk", hendelse: HISTORIKK_HENDELSE, normaliser: normaliserHistorikk, tomt: tomHistorikk });
 const notater = lagLager({ nokkel: "pensum-notater", hendelse: NOTAT_HENDELSE, normaliser: normaliserNotater, tomt: tommeNotater });
 const oving = lagLager({ nokkel: "pensum-oving", hendelse: OVING_HENDELSE, normaliser: normaliserOving, tomt: tomOving });
-const alle = [lister, historikk, notater, oving];
+const solo = lagLager({ nokkel: "pensum-quiz-solo", hendelse: SOLO_HENDELSE, normaliser: normaliserSolo, tomt: tomSolo });
+const alle = [lister, historikk, notater, oving, solo];
 
 export const lesLister = lister.les;
 export const endreLister = lister.endre;
@@ -96,6 +99,8 @@ export const lesNotater = notater.les;
 export const endreNotater = notater.endre;
 export const lesOving = oving.les;
 export const endreOving = oving.endre;
+export const lesSolo = solo.les;
+export const endreSolo = solo.endre;
 
 export const slettAlt = () => alle.forEach((l) => l.slett());
 

@@ -57,6 +57,7 @@ import { brukSynlighet } from "../felles/feature-flags.js";
 import { sjekketRegelAktiv, sjekkene, brukSjekker, settSjekketLaerer } from "../felles/sjekket.js";
 import { filtrerGenreDescs, filtrerEdgeDescs, filtrerTech, filtrerDecades, filtrerContent } from "./sjekket-filter.js";
 import { startStudentpakke, erPakkeLaerer } from "./studentpakke.js";
+import { settApneQuizer } from "../quiz/apne-quizer.js";
 import { erGjestemodus, skjulStudentdata } from "./gjest.js";
 
 // Feltene hver side må ha i sin `state` for at de delte komponentene skal
@@ -184,6 +185,8 @@ export function subscribeSharedData(state, hooks = {}) {
       applyGenealogyDoc(raa.content.genealogy);
       // Bryterne for hva studentene ser (v6.10, U4): content/synlighet.
       brukSynlighet(raa.content.synlighet);
+      // Quizene studentene kan ta selv (v7.68): content/apneQuizer.
+      settApneQuizer(raa.content.apneQuizer);
       onContent?.(utled("content"));
     },
     decades: (d) => {

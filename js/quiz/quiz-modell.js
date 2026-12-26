@@ -36,6 +36,7 @@ export const STANDARD_PAUSE = 5;
 export const SPM_ORD = 25;
 export const SVAR_TEGN = 60;
 export const SKRIV_ORD = 5;
+export const NIVAANAVN = { grunnleggende: "Grunnleggende", middels: "Middels", krevende: "Krevende" };
 
 const tekst = (v) => String(v ?? "").replace(/\s+/g, " ").trim();
 const erObjekt = (v) => !!v && typeof v === "object" && !Array.isArray(v);
@@ -205,9 +206,8 @@ const AV_DISSE = /\b(av|blant) (disse|følgende|alternativene)\b/i;
 export const kanSkjules = (q) => !AV_DISSE.test(q.question) && q.type !== "multi";
 export const kanSkrives = (q) => q.type === "estimation"
   || (q.type === "single" && kanSkjules(q) && !erSantUsant(q) && ord(riktigeSvar(q)[0]) <= SKRIV_ORD);
-// Solo og duell viser bare medier som ligger på nett.
-export const kanSolo = (q) => !erLokalMedie(q.media);
-export const kanDuell = kanSolo;
+// Solo og duell viser bare medier som ligger på nett, og av videoer bare YouTube.
+export const kanSolo = (q) => !erLokalMedie(q.media) && (q.media?.type !== "video" || /youtu\.?be/i.test(q.media.url));
 
 export function feilI(q) {
   const ut = [];
@@ -227,6 +227,10 @@ export function feilI(q) {
   else if (q.type === "single" && q.solutions.length > 1) ut.push("har flere riktige svar, men er merket med ett");
   return ut;
 }
+
+// Spørsmålene studentene får i solo og duell. alle: også de usjekkede, når
+// læreren prøver quizen.
+export const soloSporsmal = (quiz, { alle = false } = {}) => quiz.sporsmal.filter((q) => kanSolo(q) && (alle || q.sjekket) && !feilI(q).length);
 
 export function advarslerI(q, { kortFinnes = null, finnesFra = null } = {}) {
   const ut = [];
@@ -284,6 +288,17 @@ export const oversiktPost = (quiz) => ({
   apen: quiz.apen === true, brukt: quiz.brukt || "", laget: quiz.laget || "", oppdatert: quiz.oppdatert || "",
 });
 
+// Innslaget i content/apneQuizer, lista studentene ser (apne-quizer.js).
+export const apenPost = (quiz) => ({
+  tittel: quiz.tittel, sted: quiz.sted || "", sjangernavn: quiz.sjangernavn || "", niva: quiz.niva || "", antall: soloSporsmal(quiz).length,
+});
+
+// Quizene læreren brukte sist, og som er klare, men ikke åpnet: { dato, poster }.
+export function sistBruktStengt(poster) {
+  const dato = poster.reduce((d, p) => (p.brukt > d ? p.brukt : d), "");
+  return { dato, poster: dato ? poster.filter((p) => p.brukt === dato && erKlar(p) && !p.apen) : [] };
+}
+
 // Oversikten fra databasen → [{ id, …post }], sortert på tittelen.
 export function lesOversikt(data) {
   return Object.entries(erObjekt(data?.quizer) ? data.quizer : {})
@@ -297,11 +312,11 @@ export function lesOversikt(data) {
 }
 
 export const FILTRE = [
-  ["alle", "Alle"], ["uten", "Uten quiz"], ["usjekket", "Ikke sjekket"], ["klare", "Klare"], ["ubrukt", "Ikke brukt"],
+  ["alle", "Alle"], ["uten", "Uten quiz"], ["usjekket", "Ikke sjekket"], ["klare", "Klare"], ["ubrukt", "Ikke brukt"], ["apne", "Åpne"],
 ];
 const PASSER = {
   alle: () => true, uten: () => false,
-  usjekket: (p) => !erKlar(p), klare: erKlar, ubrukt: (p) => erKlar(p) && !p.brukt,
+  usjekket: (p) => !erKlar(p), klare: erKlar, ubrukt: (p) => erKlar(p) && !p.brukt, apne: (p) => p.apen,
 };
 
 // Lista slik den vises: [{ navn, meta, rader: [{ sted, navn, quizer }] }].

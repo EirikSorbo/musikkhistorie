@@ -5,7 +5,7 @@
 //  sitt eget vindu oppå. Kortene åpnes oppå lista igjen, så ← fører tilbake.
 //  Oversikten har tre faner: listene, «Sett og hørt» (v7.62, tegnes av
 //  js/egne/sett-og-hort.js) og «Notater» (v7.63, js/egne/notater-fane.js).
-//  Nederst står sikkerhetskopien og «Slett alt» for alle tre, siden alt bare
+//  Nederst står sikkerhetskopien og «Slett alt» for alt sammen, siden det bare
 //  ligger i nettleseren (js/egne/egne-lager.js). «Øv» på en liste åpner
 //  øvingsvinduet (v7.64, js/egne/oving.js).
 //
@@ -29,6 +29,7 @@ import { kopiTekst, kopiFilnavn, lesKopi } from "./egne-kopi.js";
 import { flettHistorikk, harHistorikk } from "./historikk-modell.js";
 import { flettNotater, harNotater } from "./notat-modell.js";
 import { flettOving, harOving } from "./oving-modell.js";
+import { flettSolo, harSolo } from "../quiz/solo-resultat.js";
 import { apneOving, kanOves, ovingSynlig } from "./oving.js";
 import { initHistorikk } from "./historikk.js";
 import { initNotater } from "./notat.js";
@@ -38,7 +39,7 @@ import { slaaOpp, navnFor, postNavn, lytt, apnePost } from "./oppslag.js";
 import { byggVindu, erApen, typeOgNavn } from "./vindu.js";
 import { listeLenke, erListeLenke, lesListeLenke } from "./egne-lenke.js";
 import {
-  lesLister, endreLister, lesHistorikk, endreHistorikk, lesNotater, endreNotater, lesOving, endreOving, slettAlt, kanLagre, lyttPaaAndreFaner,
+  lesLister, endreLister, lesHistorikk, endreHistorikk, lesNotater, endreNotater, lesOving, endreOving, lesSolo, endreSolo, slettAlt, kanLagre, lyttPaaAndreFaner,
   LISTER_HENDELSE, HISTORIKK_HENDELSE, NOTAT_HENDELSE, OVING_HENDELSE,
 } from "./egne-lager.js";
 import { initListeKnapp, nyListe, ulagret } from "./liste-knapp.js";
@@ -157,7 +158,7 @@ function lastNed(data, filnavn, resten = {}) {
   setTimeout(() => URL.revokeObjectURL(url), 10000);
 }
 
-const taKopi = () => lastNed(lesLister(), kopiFilnavn(), { historikk: lesHistorikk(), notater: lesNotater(), oving: lesOving() });
+const taKopi = () => lastNed(lesLister(), kopiFilnavn(), { historikk: lesHistorikk(), notater: lesNotater(), oving: lesOving(), quiz: lesSolo() });
 
 async function hentKopi(fil) {
   let tekst = "";
@@ -172,6 +173,8 @@ async function hentKopi(fil) {
   if (harNotater(kopi.notater)) endreNotater((d) => { n = flettNotater(d, kopi.notater); return n.nye + n.oppdatert ? n.data : d; });
   let o = 0;
   if (harOving(kopi.oving)) endreOving((d) => { const f = flettOving(d, kopi.oving); o = f.nye; return o ? f.data : d; });
+  let q = 0;
+  if (harSolo(kopi.quiz)) endreSolo((d) => { const f = flettSolo(d, kopi.quiz); q = f.nye; return q ? f.data : d; });
   if (r.utenPlass) { melding(`${r.utenPlass} av listene fikk ikke plass. Slett noen lister og hent kopien igjen.`); return; }
   if (n?.utenPlass) { melding(`${n.utenPlass} av notatene fikk ikke plass. Slett noen notater og hent kopien igjen.`); return; }
   const deler = [];
@@ -181,11 +184,12 @@ async function hentKopi(fil) {
   if (n?.oppdatert) deler.push(`${n.oppdatert} ${n.oppdatert === 1 ? "notat" : "notater"} oppdatert`);
   if (h) deler.push(`${h} ${h === 1 ? "ny" : "nye"} i Sett og hørt`);
   if (o) deler.push(`${o} svar fra øvingen`);
+  if (q) deler.push(`${q} ${q === 1 ? "quizresultat" : "quizresultater"}`);
   kvitter(deler.join(", ") || "Alt i kopien fantes fra før");
 }
 
 async function sporSlettAlt() {
-  const ok = await bekreft("Alle listene, notatene og svarene fra øvingen, og det du har sett og hørt, blir slettet fra denne nettleseren. Det kan ikke angres. Har du en kopi, kan du hente det tilbake fra den.",
+  const ok = await bekreft("Alle listene, notatene, svarene fra øvingen og resultatene fra quizene, og det du har sett og hørt, blir slettet fra denne nettleseren. Det kan ikke angres. Har du en kopi, kan du hente det tilbake fra den.",
     { tittel: "Slette alt?", ja: "Slett alt", farlig: true });
   if (!ok) return;
   slettAlt();

@@ -18,6 +18,7 @@ import { getState } from "../data/app-state.js";
 import { apneMaal } from "./explore-apne.js";
 import { slider, onSlidesEndret } from "../visning/slides-liste.js";
 import { quizPoster, onQuizerEndret } from "../quiz/quiz-liste.js";
+import { apneQuizer } from "../quiz/apne-quizer.js";
 import { erSkrivefelt, erSokHurtigtast } from "../felles/vis-lenke.js";
 
 // Så mange treff vises per gruppe før «Vis alle» — nok til å se mønsteret,
@@ -40,10 +41,11 @@ if (typeof document !== "undefined") {
 }
 
 function hentIndeks(s, { tvingNy = false } = {}) {
-  // Slidene og quizene: tomme lister for alle andre enn en innlogget lærer.
-  s = { ...s, slides: slider(), quizer: quizPoster() };
+  // Slidene: tom liste for alle andre enn en innlogget lærer. Av quizene finner
+  // de andre bare de åpne (v7.68).
+  s = { ...s, slides: slider(), quizer: quizPoster().length ? quizPoster() : apneQuizer() };
   const avtrykk = [
-    [...s.slides, ...s.quizer].map((x) => `${x.id}@${x.oppdatert}`).join(","),
+    [...s.slides, ...s.quizer].map((x) => `${x.id}@${x.oppdatert || x.tittel}`).join(","),
     (s.artists || []).length,
     Object.keys(s.genreDescs || {}).length,
     (s.techItems || []).length,

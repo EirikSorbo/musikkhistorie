@@ -73,6 +73,10 @@ export const SKJUL_I_STUDENTVISNING = {
   // øvingskort. Egen bryter, så øvingen kan slippes fri uten at punktene vises
   // på kortene, og fordi punktene bør leses gjennom først.
   oving:                true,
+  // «Quiz» (v7.68, js/quiz/solo.js): quizene læreren har åpnet, som studentene
+  // tar alene. Ikonet i toppmenyen (html.skjul-quiz), knappen på sjangerkortet,
+  // treffene i søket og stoppene i delte timer. Skjult til læreren slår det på.
+  quiz:                 true,
   // «Bare sjekket innhold» (v6.89): true = det usjekkede er skjult.
   usjekket:             false,
 };
@@ -163,6 +167,7 @@ function brukKlasser() {
   // Visning-ikonet for studentrollen (v7.49) står bare når «Fra timene» er på.
   document.documentElement.classList.toggle("skjul-fra-timene", SKJUL_I_STUDENTVISNING.fraTimene);
   document.documentElement.classList.toggle("skjul-egne-lister", SKJUL_I_STUDENTVISNING.egneLister);
+  document.documentElement.classList.toggle("skjul-quiz", SKJUL_I_STUDENTVISNING.quiz);
 }
 
 function brukPaaObjektene() {

@@ -45,6 +45,7 @@ import { stoppEtikett } from "./stopp-etikett.js";
 import { startSlides } from "./slides.js";
 import { erPrivatStopp } from "./private-stopp.js";
 import { quizPagar } from "../quiz/quiz-liste.js";
+import { finnApen } from "../quiz/apne-quizer.js";
 import { lerretRolle, startLerret, apneLerret, lerretEndret, lerretSlutt, lerretTilkoblet, lerretInnebygd } from "./lerret.js";
 import { initNotater, vekslNotater, redigerNotater, notaterEndret } from "./pres-notater.js";
 import { startPaminnelser, paminnelserAuthEndret, paminnelserTilLerret, visLerretPaminnelser, leggTilRask, fjernRask, ventendeRaske, paminnelserStartet } from "./paminnelser.js";
@@ -661,6 +662,7 @@ function tegnOversikt() {
     artister: s.artists,
     tech: s.techItems,
     nodeNavn: (id) => GENEALOGY.find((n) => n.id === id)?.l,
+    quizNavn: (id) => finnApen(id)?.tittel,
   });
   const pos = planPosisjon(stoppIdx, plan.stopp.length);
   const slutt = pos.oversikt === "slutt";

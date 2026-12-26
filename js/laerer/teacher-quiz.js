@@ -12,13 +12,13 @@
 //  Gjester får ikke se quizene: databasereglene slipper bare læreren inn.
 // ============================================================================
 
-import { grupper, FILTRE, erKlar, utenQuiz, nokkel, finnesSted, stedNavn } from "../quiz/quiz-modell.js";
+import { grupper, FILTRE, erKlar, utenQuiz, nokkel, finnesSted, stedNavn, sistBruktStengt } from "../quiz/quiz-modell.js";
 import { quizPoster, quizerLastet, quizerFeil, onQuizerEndret, quizTre, quizerPaa } from "../quiz/quiz-liste.js";
-import { hent, hentAlle, feiltekst } from "../quiz/quiz-lager.js";
+import { hent, hentAlle, lagre, feiltekst } from "../quiz/quiz-lager.js";
 import { apneQuiz } from "./quiz-kort.js";
 import { apneQuizImport } from "./quiz-import.js";
 import { apneQuizOppdrag } from "./quiz-bestilling.js";
-import { tilRazziaFiler } from "./quiz-hjelp.js";
+import { tilRazziaFiler, kortDato } from "./quiz-hjelp.js";
 import { openAdminModal } from "./teacher-state.js";
 import { onGenreModelChanged, META_GENRE_COLOR } from "../sjangre/genre-model.js";
 import { erGjestemodus } from "../data/gjest.js";
@@ -46,7 +46,7 @@ function treff() {
 }
 
 function quizHtml(p) {
-  const status = erKlar(p) ? `<span class="qz-merke klar">Klar</span>` : `<span class="qz-merke">${p.sjekket ? `${p.sjekket} av ${p.antall} sjekket` : "Ikke sjekket"}</span>`;
+  const status = erKlar(p) ? `<span class="qz-merke klar">${p.apen ? "Åpen" : "Klar"}</span>` : `<span class="qz-merke">${p.sjekket ? `${p.sjekket} av ${p.antall} sjekket` : "Ikke sjekket"}</span>`;
   return `<li><button type="button" class="qz-quiz" data-qz-apne="${p.id}"><span class="qz-navn">${escapeHtml(p.tittel)}</span><span class="qz-antall">${p.antall} spørsmål${p.brukt ? ", brukt" : ""}</span>${status}<span class="ml-pil" aria-hidden="true">›</span></button></li>`;
 }
 
@@ -73,10 +73,13 @@ function tegn() {
   const liste = el.querySelector(".qz-grupper"), tekst = el.querySelector(".qz-tall");
   el.querySelectorAll("[data-qz-filter]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.qzFilter === filter)));
   const sperret = erGjestemodus() ? "Quizene vises ikke i gjestevisningen, siden fasiten står i dem." : quizerFeil() || (quizerLastet() ? "" : "Henter quizene …");
-  el.querySelector(".qz-styring").hidden = el.querySelector(".qz-topp .ml-knapperad").hidden = !!sperret;
+  el.querySelector(".qz-styring").hidden = el.querySelector(".qz-topp .ml-knapperad").hidden = el.querySelector(".qz-sist").hidden = !!sperret;
   if (sperret) { tekst.textContent = ""; liste.innerHTML = `<p class="muted">${escapeHtml(sperret)}</p>`; return; }
   const poster = quizPoster(), klare = poster.filter(erKlar).length, uten = utenQuiz(poster, quizTre()).length;
   tekst.textContent = poster.length ? `${tall(poster.length)}, ${klare} ${klare === 1 ? "er klar" : "er klare"}. ${uten ? `${uten} ${uten === 1 ? "sjanger" : "sjangre"} har ingen quiz.` : "Alle sjangrene har en quiz."}` : "Ingen quizer ennå.";
+  const sist = sistBruktStengt(poster), n = sist.poster.length, boks = el.querySelector(".qz-sist");
+  boks.hidden = !n;
+  boks.innerHTML = n ? `<span>${n === 1 ? `«${escapeHtml(sist.poster[0].tittel)}» ble brukt` : `${tall(n)} ble brukt`} ${escapeHtml(kortDato(sist.dato))}, men studentene kan ikke ta ${n === 1 ? "den" : "dem"} selv ennå.</span> <button type="button" class="btn small" data-qz="apne-sist">Åpne ${n === 1 ? "den" : "dem"} for studentene</button>` : "";
   vist = grupper(poster, quizTre(), { filter, treff: treff() });
   liste.innerHTML = (sokFeil ? `<p class="gx-missing">${escapeHtml(sokFeil)}</p>` : "") + (vist.length ? vist.map(gruppeHtml).join("") : `<p class="muted">Ingen quizer passer.</p>`);
   if (vistSted) {
@@ -108,6 +111,16 @@ async function lastNedGruppe(i) {
   } catch (err) { melding(feiltekst(err)); }
 }
 
+// Quizene fra den siste timen, åpnet i ett trykk (v7.68).
+async function apneSiste() {
+  const { poster } = sistBruktStengt(quizPoster());
+  try {
+    const quizer = (await Promise.all(poster.map((p) => hent(p.id)))).filter(Boolean);
+    await lagre(quizer.map((q) => ({ ...q, apen: true })));
+    kvitter(`${tall(quizer.length)} åpnet for studentene`);
+  } catch (err) { melding(feiltekst(err)); }
+}
+
 function sikreEl() {
   if (el) return el;
   el = document.createElement("div");
@@ -115,6 +128,7 @@ function sikreEl() {
   el.innerHTML = `
     <div class="qz-topp"><p class="qz-tall muted" role="status"></p>
       <div class="ml-knapperad"><button type="button" class="btn small primary" data-qz="importer">Importer</button><button type="button" class="btn small" data-qz="oppdrag">Lag oppdrag</button></div></div>
+    <p class="qz-sist" hidden></p>
     <div class="qz-styring">
       <input type="search" class="qz-sok" placeholder="Søk i titler og spørsmål …" aria-label="Søk i quizene" autocomplete="off">
       <div class="vis-velger" role="group" aria-label="Vis">${FILTRE.map(([id, navn]) => `<button type="button" data-qz-filter="${id}">${navn}</button>`).join("")}</div>
@@ -125,6 +139,7 @@ function sikreEl() {
     if (!b) return;
     const d = b.dataset;
     if (d.qz === "importer") void importer();
+    else if (d.qz === "apne-sist") void apneSiste();
     else if (d.qz === "oppdrag") apneQuizOppdrag(null, { importer });
     else if (d.qzOppdrag) apneQuizOppdrag(d.qzOppdrag, { importer });
     else if (d.qzApne) void apneQuiz(d.qzApne);

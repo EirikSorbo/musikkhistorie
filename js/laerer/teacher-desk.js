@@ -309,6 +309,7 @@ const SYNLIGHET_RADER = [
   { id: "fraTimene", navn: "«Fra timene» (delte timer bak Visning-ikonet og i Spillelister)", student: ["fraTimene"] },
   { id: "egneLister", navn: "Mine lister (studentenes egne lister og notater, og hva de har sett og hørt. Lagret i nettleseren deres)", student: ["egneLister"] },
   { id: "oving", navn: "Øving i Mine lister (oppsummeringspunktene som øvingskort, også når de er skjult på kortene. Virker bare når Mine lister er på)", student: ["oving"] },
+  { id: "quiz", navn: "Quiz (studentene tar quizene alene. Hver quiz åpnes for seg i «Quizer». Fasiten i en åpen quiz kan finnes av den som vet hvordan)", student: ["quiz"] },
   { id: "omHistorie", navn: "Om historie", hub: ["sb-om-historie"] },
   { id: "rotter", navn: "Røtter", hub: ["sb-rotter"] },
   { id: "himmel", navn: "Sjangerhimmelen", hub: ["sb-himmel"] },

@@ -532,16 +532,19 @@ export async function hentQuizer() {
 
 // Quizene og innslagene deres i oversikten i samme batch, så lista aldri viser
 // noe annet enn det som ligger der. post: null sletter quizen. Uten data
-// (bare innslaget) rettes oversikten.
+// (bare innslaget) rettes oversikten. apen er innslaget i lista studentene ser
+// (content/apneQuizer, v7.68), eller null når det skal ut av den.
 export async function skrivQuizer(endringer) {
   for (let i = 0; i < endringer.length; i += 400) {
-    const batch = writeBatch(db), poster = {};
-    for (const { id, data, post } of endringer.slice(i, i + 400)) {
+    const batch = writeBatch(db), poster = {}, apne = {};
+    for (const { id, data, post, apen } of endringer.slice(i, i + 400)) {
       if (post === null) batch.delete(doc(quizerCol, id));
       else if (data) batch.set(doc(quizerCol, id), data);
       poster[id] = post === null ? deleteField() : post;
+      if (apen !== undefined) apne[id] = apen || deleteField();
     }
     batch.set(doc(quizerCol, QUIZ_OVERSIKT), { quizer: poster }, { merge: true });
+    if (Object.keys(apne).length) batch.set(doc(contentCol, "apneQuizer"), { quizer: apne }, { merge: true });
     await batch.commit();
   }
 }

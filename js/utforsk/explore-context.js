@@ -15,6 +15,8 @@
 //  app-state.js, meta-gruppehodene til ui-metagruppe.js og oppfriskingen av
 //  åpne vinduer (contentChanged, genreDescsChanged) til explore.js.
 // ============================================================================
+import { apneQuizerPaa } from "../quiz/apne-quizer.js";
+import { apneQuizPaaSjanger } from "../quiz/quiz-inngang.js";
 import { modalClose } from "../ui/ui-modal.js";
 import { buildMainGenreList, openPlaylistModal, openArtistListModal, artistsByInstrument, showSubsjangerInfo } from "../ui/ui.js";
 import { showSjangerInfo } from "../sjangre/genealogy.js";
@@ -109,6 +111,9 @@ export function sjangerOpts() {
     // Quizene på sjangeren (v7.65): satt bare av teacher.js.
     quizKnapp: opts.quizKnapp,
     onQuizer: opts.onQuizer,
+    // Quizene studentene kan ta selv (v7.68). Lærersiden har sin egen knapp.
+    harSolo: (id) => !opts.onQuizer && apneQuizerPaa(id).length > 0,
+    onSolo: apneQuizPaaSjanger,
     onPropose: opts.onProposeEdit,
     hasPendingEdit: opts.hasPendingEdit,
     onMainGenreCheck: opts.onMainGenreCheck,

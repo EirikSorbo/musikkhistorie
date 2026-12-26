@@ -19,8 +19,9 @@ import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { writeFileSync, mkdirSync } from "node:fs";
 import { dirname } from "node:path";
-import { såFrø, rydd, skrivDok, INNHOLD, ARTISTER } from "./frø.mjs";
+import { såFrø, rydd, skrivDok, byggTestpakke, INNHOLD, ARTISTER } from "./frø.mjs";
 import { leggQuiz, FIL } from "./quiz-frø.mjs";
+import { apenPost } from "../../js/quiz/quiz-modell.js";
 import { klargjorSpill, mobil } from "./spillrom.mjs";
 import { falskYouTube } from "./falsk-youtube.mjs";
 import { forbered, apne, loggInnSomLaerer } from "./hjelp.mjs";
@@ -325,6 +326,37 @@ test("quizene: lista, oppdraget, importen, quizen, sjekken og skjemaet", async (
   await sjekk(page, testInfo, "Sjekken", { inkluder: "#modal-quiz" });
   await page.locator("[data-qk-rett]").click();
   await sjekk(page, testInfo, "Skjemaet for spørsmålet", { inkluder: "#modal-quiz" });
+});
+
+test("solo: lista, valget, spørsmålet, svaret og resultatet", async ({ page }, testInfo) => {
+  await skrivDok("content", "synlighet", { ...INNHOLD.synlighet, student: { ...INNHOLD.synlighet.student, quiz: false } });
+  const q = await leggQuiz("qapen111", FIL, { sjekket: true, apen: true });
+  await skrivDok("content", "apneQuizer", { quizer: { qapen111: apenPost(q) } });
+  await byggTestpakke();
+  await forbered(page);
+  await apne(page, "/index.html");
+  await page.locator(".nav-quiz").click();
+  const V = "#modal-solo", knapp = page.locator(`${V} .ov-knapper .btn.primary`);
+  await expect(page.locator(".so-quiz")).toHaveCount(1);
+  await sjekk(page, testInfo, "Åpne quizer", { inkluder: V });
+  await page.locator(".so-quiz").click();
+  await expect(knapp).toBeVisible();
+  await sjekk(page, testInfo, "Valget før quizen", { inkluder: V });
+  await page.locator(`${V} select`).selectOption("60");
+  await knapp.click();
+  await expect(page.locator(".so-spill")).toBeVisible();
+  await sjekk(page, testInfo, "Spørsmålet i solo", { inkluder: V });
+  await page.locator("[data-so-svar]", { hasText: "Galt en" }).click();
+  await sjekk(page, testInfo, "Svaret i solo", { inkluder: V });
+  await knapp.click();
+  await page.locator("[data-so-svar]", { hasText: "Chess" }).click();
+  await knapp.click();
+  await sjekk(page, testInfo, "Tallsvaret i solo", { inkluder: V });
+  await page.locator("#so-tekst").fill("1954");
+  await knapp.click();
+  await knapp.click();
+  await expect(page.locator("#so-resultat")).toBeVisible();
+  await sjekk(page, testInfo, "Resultatet i solo", { inkluder: V });
 });
 
 test("quiz i timen: oppsettet, koden, spørsmålet, fasiten, resultatet og mobilen", async ({ page, browser }, testInfo) => {

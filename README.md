@@ -136,6 +136,13 @@ Ingen innlogging for studentene – de åpner bare lenken og bidrar.
   En quiz kan være et stopp i kjøreplanen (`quiz:<id>`, v7.67), som studentene
   hopper over. Bilder og lyd kan ligge på nett eller bare på lærerens maskin
   (`js/quiz/quiz-medier.js`). De siste velges når runden starter og lastes ikke opp.
+- **Quiz alene** (v7.68, `js/quiz/solo.js`): «Åpne for studentene» på en klar quiz
+  legger den i lista bak Quiz-ikonet i toppmenyen, på sjangerkortet og i søket.
+  Studenten svarer med alternativer, skriver svaret (små skrivefeil godtas) eller
+  viser fasiten og dømmer selv, med klokke om den vil. Runden kan settes på pause.
+  Resultatene ligger bare i nettleseren og følger med i kopien i Mine lister.
+  Lista er `content/apneQuizer`, som følger samlepakken. Skjult for studentene
+  til «Quiz» slås på i «Synlig for studentene».
 - **Sanntid**: alle ser endringer umiddelbart (Firebase Firestore).
 - **Lærermodus** (Google-innlogging): Skrivebord med arbeidsflyt-innboks og
   sjekk-fremdrift per innholdskategori, Oversikt over pensumets form og hull,

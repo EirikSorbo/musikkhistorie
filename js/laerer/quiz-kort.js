@@ -5,12 +5,15 @@
 //  skjemaet for ett spørsmål, opplysningene om quizen, og kontrollen der en KI
 //  svarer uten å se fasiten. Når alle spørsmålene er godkjent, er quizen klar.
 //
+//  En klar quiz kan åpnes for studentene (v7.68). Da kan de ta den alene
+//  (js/quiz/solo.js). «Prøv selv» viser den slik de får den.
+//
 //  Endringene vises med en gang og lagres i rekkefølge i bakgrunnen. Går det
 //  galt, sier vinduet fra, og quizen hentes på nytt.
 // ============================================================================
 
 import {
-  antallSjekket, riktigeSvar, erLokalMedie, mediaFra, feilI, stedNavn, kanSolo, SPM_MAKS, SVAR_MAKS, STANDARD_TID, STANDARD_PAUSE, TITTEL_MAKS,
+  antallSjekket, riktigeSvar, erLokalMedie, mediaFra, feilI, stedNavn, kanSolo, soloSporsmal, SPM_MAKS, SVAR_MAKS, STANDARD_TID, STANDARD_PAUSE, TITTEL_MAKS,
 } from "../quiz/quiz-modell.js";
 import { lagKontroll, lesKontroll, kontrollTekst, NIVAER } from "../quiz/quiz-oppdrag.js";
 import { quizTre, finnQuizPost, onQuizerEndret } from "../quiz/quiz-liste.js";
@@ -23,6 +26,7 @@ import { modalOpen, modalClose, bekreft, melding, kopierTilUtklipp, visLenke } f
 import { kvitter } from "../ui/kvittering.js";
 import { ICONS } from "../ui/ui-helpers.js";
 import { escapeHtml, safeUrl } from "../felles/util.js";
+import { SKJUL_I_STUDENTVISNING } from "../felles/feature-flags.js";
 
 const ID = "modal-quiz";
 let quiz = null;
@@ -108,13 +112,16 @@ function heleHtml() {
   return `<p class="qz-info muted">${info.map(escapeHtml).join(" · ")}</p>
     <p class="qz-status">${klar ? `<span class="qz-merke klar">Klar</span> Alle spørsmålene er sjekket.` : `<span class="qz-merke">${sjekket} av ${n} sjekket</span>`}
       ${avvik ? ` Kontrollen fant noe på ${avvik} av dem.` : ""}
-      ${solo < n ? ` Solo og duell hopper over ${entall(n - solo, "spørsmål", "spørsmål")} med egne filer.` : ""}</p>
+      ${quiz.apen ? `<span class="qz-merke klar">Åpen for studentene</span>${SKJUL_I_STUDENTVISNING.quiz ? " Studentene ser den når Quiz er slått på i «Synlig for studentene»." : ""}` : ""}
+      ${solo < n ? ` Solo og duell hopper over ${entall(n - solo, "spørsmål", "spørsmål")} med egne filer eller videofiler.` : ""}</p>
     <div class="ml-knapperad qz-knapper">
       ${klar ? `<button type="button" class="btn small primary" data-qk="spill">Spill i timen</button>` : ""}
       ${klar ? "" : `<button type="button" class="btn small primary" data-qk="sjekk">${sjekket ? "Fortsett sjekken" : "Sjekk spørsmålene"}</button>
       <button type="button" class="btn small" data-qk="kontroll">Kontroller med KI</button>`}
       ${klar ? "" : `<button type="button" class="btn small" data-qk="spill">Spill i timen</button>`}
+      ${klar || quiz.apen ? `<button type="button" class="btn small" data-qk="apen">${quiz.apen ? "Steng for studentene" : "Åpne for studentene"}</button>` : ""}
       <button type="button" class="btn small" data-qk="razzia">Last ned til Razzia</button>
+      <button type="button" class="btn small ghost" data-qk="prov">Prøv selv</button>
       <button type="button" class="btn small ghost" data-qk="info">Navn og sjanger</button>
       <button type="button" class="btn small ghost" data-qk="ny">Nytt spørsmål</button>
       ${klar ? `<button type="button" class="btn small ghost" data-qk="kontroll">Kontroller med KI</button>` : `<button type="button" class="btn small ghost" data-qk="alle">Godkjenn alle</button>`}
@@ -368,6 +375,17 @@ const HANDLINGER = {
   // Spillvinduet hentes først her (js/quiz/quiz-spill.js): det laster Realtime Database.
   async spill() {
     try { (await import("../quiz/quiz-spill.js")).apneSpill(JSON.parse(JSON.stringify(quiz))); } catch (err) { melding(`Spillet lot seg ikke starte (${err?.message || err}).`); }
+  },
+  apen() {
+    if (!quiz.apen && !soloSporsmal(quiz).length) return void melding("Ingen av spørsmålene kan brukes i solo. De bruker filer som bare ligger på maskinen din.");
+    quiz.apen = !quiz.apen;
+    void lagreNaa();
+    tegn({ fokus: '[data-qk="apen"]' });
+    kvitter(quiz.apen ? "Quizen er åpen for studentene" : "Quizen er stengt for studentene");
+  },
+  async prov() {
+    if (!soloSporsmal(quiz, { alle: true }).length) return void melding("Ingen av spørsmålene kan brukes i solo.");
+    try { (await import("../quiz/solo.js")).provQuiz(JSON.parse(JSON.stringify(quiz))); } catch (err) { melding(`Quizen lot seg ikke åpne (${err?.message || err}).`); }
   },
   async razzia() { await tilRazziaFiler([quiz]); kvitter("Fila ligger i Nedlastinger"); },
   async alle() {

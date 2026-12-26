@@ -25,6 +25,7 @@ import { initPlanInnsamling, samleTikk } from "./visning/plan-innsamling.js";
 import { initYtSpiller } from "./ui/yt-spiller.js";
 import { initVisning, visningTikk } from "./visning/visning.js";
 import { initMineLister } from "./egne/mine-lister.js";
+import { initQuizInngang } from "./quiz/quiz-inngang.js";
 import { erListeLenke } from "./egne/egne-lenke.js";
 import { initUtskriftValg, leggTil as leggTilUtskrift, TIL_UTSKRIFT_SVG, UTSKRIFT_HAKE_SVG } from "./utskrift/utskrift-utvalg.js";
 import { aktivtNivaa, settNivaa, vedNivaaEndring, initViktighetsMerke } from "./ui/viktighet.js";
@@ -683,6 +684,8 @@ function init() {
   initUtskriftValg({ hentData: () => state });
   // Mine lister: bokmerket på kortene og i toppmenyen (v7.60), også via ?lister=1.
   initMineLister();
+  // Quiz-ikonet i toppmenyen (v7.68), også via ?quiz=1.
+  initQuizInngang();
   // Skriverikonet går rett til utskriften (v6.81, brukerønske 2026-10-13):
   // skuffen med utvalget (v5.76) er tatt bort. Lista, fjerningen og
   // rekkefølgen står på utskriftssiden.

@@ -192,7 +192,8 @@ export function byggIndeks(state = {}, { erLærer = false, skjul = {}, skjulHub 
   }
 
   // --- Quizene (v7.67) --------------------------------------------------------
-  // Også bare lærerens: treffet åpner spillet, og det kan bli et stopp (quiz:<id>).
+  // Alle quizene for læreren (treffet åpner spillet i timen), bare de åpne for
+  // studentene (v7.68, treffet åpner solo). Et stopp heter quiz:<id>.
   for (const q of state.quizer || []) {
     ut.push(post("quiz", q.id, q.tittel, "Quiz", [q.sjangernavn], { hva: "quiz", id: q.id }));
   }

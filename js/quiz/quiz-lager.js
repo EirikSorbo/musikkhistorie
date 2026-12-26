@@ -6,13 +6,15 @@
 //  importerer eller tar sikkerhetskopi. En quiz som er lest, brukes på nytt så
 //  lenge oversikten viser den samme utgaven av den (oppdatert).
 //
-//  Hver lagring skriver quizen og innslaget i oversikten sammen (store.js).
-//  Spriker de likevel, retter hentAlle() oversikten.
+//  Hver lagring skriver quizen og innslaget i oversikten sammen (store.js), og
+//  for åpne quizer også innslaget i lista studentene ser (apne-quizer.js).
+//  Spriker de likevel, retter hentAlle() listene.
 // ============================================================================
 
 import { onAuthChange, lyttQuizoversikt, hentQuiz, hentQuizer, skrivQuizer } from "../data/store.js";
 import { TEACHER_EMAILS } from "../firebase-config.js";
-import { fraDok, tilDok, oversiktPost, lesOversikt, nyQuizId } from "./quiz-modell.js";
+import { fraDok, tilDok, oversiktPost, apenPost, lesOversikt, nyQuizId } from "./quiz-modell.js";
+import { apneLastet, lagredeApne } from "./apne-quizer.js";
 import { settQuizer, quizPoster, quizerLastet, finnQuizPost } from "./quiz-liste.js";
 
 const lest = new Map();   // id → quizen
@@ -41,6 +43,14 @@ export function startQuizer() {
       settQuizer({});
     }
   });
+}
+
+// Det som skal skrives i studentenes liste for én quiz: { apen: innslaget eller
+// null }, eller ingenting når lista alt stemmer.
+function apenEndring(id, q) {
+  const ny = q?.apen ? apenPost(q) : null, naa = lagredeApne().find((p) => p.id === id);
+  if (!apneLastet()) return ny || finnQuizPost(id)?.apen ? { apen: ny } : {};
+  return ny ? (naa && Object.keys(ny).every((k) => ny[k] === naa[k]) ? {} : { apen: ny }) : naa ? { apen: null } : {};
 }
 
 const kopi = (q) => JSON.parse(JSON.stringify(q));
@@ -72,10 +82,11 @@ async function rettOversikten(alle) {
   const feil = [], naa = new Map(quizPoster().map((p) => [p.id, p]));
   for (const q of alle) {
     const post = oversiktPost(q), p = naa.get(q.id);
-    if (!p || Object.keys(post).some((k) => post[k] !== p[k])) feil.push({ id: q.id, post });
+    const apen = apneLastet() ? apenEndring(q.id, q) : {};
+    if (!p || "apen" in apen || Object.keys(post).some((k) => post[k] !== p[k])) feil.push({ id: q.id, post, ...apen });
     naa.delete(q.id);
   }
-  for (const id of naa.keys()) feil.push({ id, post: null });
+  for (const id of naa.keys()) feil.push({ id, post: null, ...apenEndring(id, null) });
   if (feil.length) await skrivQuizer(feil).catch((e) => console.warn("Quizoversikten ble ikke rettet:", e?.message || e));
 }
 
@@ -84,12 +95,12 @@ async function rettOversikten(alle) {
 export async function lagre(quizer) {
   const naa = new Date().toISOString();
   const klare = [quizer].flat().map((q) => ({ ...q, id: q.id || nyQuizId(), laget: q.laget || naa, oppdatert: naa }));
-  await skrivQuizer(klare.map((q) => ({ id: q.id, data: tilDok(q), post: oversiktPost(q) })));
+  await skrivQuizer(klare.map((q) => ({ id: q.id, data: tilDok(q), post: oversiktPost(q), ...apenEndring(q.id, q) })));
   for (const q of klare) lest.set(q.id, kopi(q));
   return klare.map(kopi);
 }
 
 export async function slett(id) {
-  await skrivQuizer([{ id, post: null }]);
+  await skrivQuizer([{ id, post: null, ...apenEndring(id, null) }]);
   lest.delete(id);
 }

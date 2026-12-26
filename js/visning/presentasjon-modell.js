@@ -514,6 +514,7 @@ export const OVERSIKT_KATEGORIER = [
   { id: "teknologi", navn: "Teknologi" },
   { id: "instrumenter", navn: "Instrumenter" },
   { id: "tiaar", navn: "Tiår" },
+  { id: "quizer", navn: "Quizer" },
 ];
 
 export const VISNING_NAVN = {
@@ -584,9 +585,13 @@ function oversiktPunkt(m, oppslag) {
       return { kat: "oversikter", tekst: SIDE_NAVN[m.id] || "Slik bruker du appen" };
     // Slides (v7.06) er lærerens private sider og står aldri på oversikten
     // (den vises også for studenter og på lerretet).
-    // Det samme gjelder quizene (v7.67).
-    case "slide": case "quiz":
+    case "slide":
       return null;
+    // En quiz (v7.67) er også lærerens, til den er åpnet for studentene (v7.68).
+    case "quiz": {
+      const navn = oppslag.quizNavn?.(m.id);
+      return navn ? { kat: "quizer", tekst: navn } : null;
+    }
     // Plateselskapene (v6.37) står blant oversiktene, med navnet fra lista.
     case "plateselskap":
       return { kat: "oversikter", tekst: `Plateselskap: ${finnSelskapId(m.id)?.navn || m.id || "?"}` };

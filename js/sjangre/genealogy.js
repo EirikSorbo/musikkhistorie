@@ -174,7 +174,7 @@ export function refreshSjangerInfo(freshOpts) {
 // allerede åpen modal. Egen parameter, IKKE i opts: opts lagres i openSjanger
 // og ville smittet alle senere omtegninger.
 export function showSjangerInfo(label, opts = {}, { reopen = true } = {}) {
-  const { root = document, genreDescs = {}, artists = [], techItems = [], genres = [], onArtistClick, onTechClick, onMainGenreClick, onShowArtists, onShowPlaylist, onShowTimeline, harTidslinje, onShowGallery, onVisITre, onEdit, onPropose, hasPendingEdit, onMainGenreCheck, onNotat, onVelgSentrale, quizKnapp, onQuizer } = opts;
+  const { root = document, genreDescs = {}, artists = [], techItems = [], genres = [], onArtistClick, onTechClick, onMainGenreClick, onShowArtists, onShowPlaylist, onShowTimeline, harTidslinje, onShowGallery, onVisITre, onEdit, onPropose, hasPendingEdit, onMainGenreCheck, onNotat, onVelgSentrale, quizKnapp, onQuizer, harSolo, onSolo } = opts;
   const map = Object.fromEntries(GENEALOGY.map((n) => [n.id, n]));
   const n = GENEALOGY.find((x) => x.l === label || x.f === label);
   if (!n) return false;
@@ -240,6 +240,8 @@ export function showSjangerInfo(label, opts = {}, { reopen = true } = {}) {
     onVisITre ? `<button type="button" class="btn ghost small gx-tre-btn">Vis i slektstreet</button>` : "",
     // Quizene på sjangeren (v7.65), bare for læreren.
     (n.g && onQuizer && quizKnapp?.(n.id)) ? `<button type="button" class="btn ghost small gx-quiz-btn">${escapeHtml(quizKnapp(n.id))}</button>` : "",
+    // Quizene studentene kan ta selv (v7.68). Skjult i lærerens visning (CSS).
+    (n.g && harSolo?.(n.id)) ? `<button type="button" class="btn ghost small gx-solo-btn">Ta quiz</button>` : "",
   ].filter(Boolean).join(" ");
 
   const lc = { artists, techItems, genres, onArtistClick, onTechClick, onMainGenreClick, plateselskaper: opts.plateselskaper, onPlateselskapClick: opts.onPlateselskapClick };
@@ -291,6 +293,7 @@ export function showSjangerInfo(label, opts = {}, { reopen = true } = {}) {
   const btre = mBody.querySelector(".gx-tre-btn");
   if (btre) btre.addEventListener("click", () => onVisITre(n.l));
   mBody.querySelector(".gx-quiz-btn")?.addEventListener("click", () => onQuizer(n.id));
+  mBody.querySelector(".gx-solo-btn")?.addEventListener("click", () => onSolo(n.id));
   mBody.querySelector(".gx-velg-sentrale")?.addEventListener("click", () => onVelgSentrale(n.l, n.f || n.l));
   mBody.querySelectorAll(".gx-kobling-lenke").forEach((b) =>
     b.addEventListener("click", () => showEdgeInfo(b.dataset.koblingFra, b.dataset.koblingTil, opts)));

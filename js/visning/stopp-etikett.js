@@ -21,6 +21,7 @@ import { INSTRUMENT_TIMELINE_GROUPS, isVisible } from "../felles/limits.js";
 import { finnSelskapId } from "../felles/plateselskaper.js";
 import { finnSlide, slidesLastet } from "./slides-liste.js";
 import { finnQuizPost, quizerLastet } from "../quiz/quiz-liste.js";
+import { finnApen } from "../quiz/apne-quizer.js";
 
 export const TYPE_NAVN = {
   artist: "Artist", sjanger: "Sjanger", undersjanger: "Undersjanger",
@@ -108,7 +109,7 @@ export function stoppEtikett(stopp) {
       return s.isTeacher ? ut("laster …", { laster: true }) : { tekst: type, navn: type };
     }
     case "quiz": {
-      const p = finnQuizPost(m.id);
+      const p = finnQuizPost(m.id) || finnApen(m.id);
       if (p) return ut(p.tittel);
       if (quizerLastet()) return ut(m.id, { feil: DOD });
       return s.isTeacher ? ut("laster …", { laster: true }) : { tekst: type, navn: type };

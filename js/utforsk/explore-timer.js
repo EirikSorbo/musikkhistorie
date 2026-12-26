@@ -26,6 +26,7 @@ import { GENEALOGY } from "../sjangre/genre-model.js";
 import { normaliserPlaner, planOversikt, delteTimer, ytMaal } from "../visning/presentasjon-modell.js";
 import { parseVisVerdi } from "../felles/vis-lenke.js";
 import { erPrivatStopp } from "../visning/private-stopp.js";
+import { finnApen } from "../quiz/apne-quizer.js";
 import { opts, getState } from "../data/app-state.js";
 // Ruteren (explore-apne.js) nås gjennom nav: den importerer denne fila
 // (openTime, timeTilgjengelig), så en import tilbake ville gitt en importring.
@@ -96,6 +97,7 @@ export function openTime(planId) {
     artister: s.artists,
     tech: s.techItems,
     nodeNavn: (id) => GENEALOGY.find((n) => n.id === id)?.l,
+    quizNavn: (id) => finnApen(id)?.tittel,
   });
   const par = timeEksempler(plan, s.artists);
   const antall = antallKort(plan);

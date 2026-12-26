@@ -50,6 +50,7 @@ import {
 import { renderPendingEditsList, setupPendingEditsUi } from "./laerer/teacher-review.js";
 import { initVisning, visningTikk } from "./visning/visning.js";
 import { initMineLister } from "./egne/mine-lister.js";
+import { initQuizInngang } from "./quiz/quiz-inngang.js";
 import { initPlanMeny } from "./visning/plan-meny.js";
 import { initPlanInnsamling, samleTikk } from "./visning/plan-innsamling.js";
 import { initNotater, redigerNotatForKort } from "./visning/pres-notater.js";
@@ -301,6 +302,8 @@ function startAppInner() {
   initUtskriftValg({ hentData: () => state });
   // Mine lister: bokmerket på kortene og i toppmenyen (v7.60), også via ?lister=1.
   initMineLister();
+  // Quiz-ikonet i toppmenyen (v7.68), også via ?quiz=1.
+  initQuizInngang();
 
   // Tiår-kortet (v6.07, S1) åpner det samme tiårsvinduet som studentene ser;
   // «Rediger» i fanene fører til lærerens tiårsmodal (onDecadeEdit over).
