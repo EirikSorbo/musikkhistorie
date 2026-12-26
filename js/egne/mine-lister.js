@@ -3,8 +3,9 @@
 // ----------------------------------------------------------------------------
 //  Bokmerket i toppmenyen åpner oversikten over listene, og en liste åpnes i
 //  sitt eget vindu oppå. Kortene åpnes oppå lista igjen, så ← fører tilbake.
-//  Nederst i oversikten står sikkerhetskopien og «Slett alt», siden listene
-//  bare ligger i nettleseren (js/egne/egne-lager.js).
+//  Oversikten har to faner (v7.62): listene, og «Sett og hørt», som tegnes av
+//  js/egne/sett-og-hort.js. Nederst står sikkerhetskopien og «Slett alt» for
+//  begge, siden alt bare ligger i nettleseren (js/egne/egne-lager.js).
 //
 //  En post vises med navnet kortet har nå. Er kortet skjult, slettet eller
 //  omdøpt, står navnet som ble lagret, og «ikke tilgjengelig nå».
@@ -20,24 +21,25 @@
 
 import {
   finnListe, finnFra, sortert, tallTekst, giNavn, slettListe, leggTil, leggInnListe, fjern, flytt, listeVis,
-  kopiTekst, kopiFilnavn, lesKopi, flett, LISTE_MAKS,
+  flett, LISTE_MAKS,
 } from "./egne-modell.js";
+import { kopiTekst, kopiFilnavn, lesKopi } from "./egne-kopi.js";
+import { flettHistorikk, harHistorikk } from "./historikk-modell.js";
+import { initHistorikk } from "./historikk.js";
+import { tegnSettOgHort, settOgHortTikk } from "./sett-og-hort.js";
+import { slaaOpp, navnFor, postNavn, lytt, apnePost } from "./oppslag.js";
+import { byggVindu, erApen, typeOgNavn } from "./vindu.js";
 import { listeLenke, erListeLenke, lesListeLenke } from "./egne-lenke.js";
-import { lesLister, endreLister, slettAlt, kanLagre, lyttPaaAndreFaner, LISTER_HENDELSE } from "./egne-lager.js";
+import { lesLister, endreLister, lesHistorikk, endreHistorikk, slettAlt, kanLagre, lyttPaaAndreFaner, LISTER_HENDELSE, HISTORIKK_HENDELSE } from "./egne-lager.js";
 import { initListeKnapp, nyListe, ulagret } from "./liste-knapp.js";
-import { modalOpen, modalClose, setupModal, initModalHeaders, sporTekst, bekreft, melding, delLenke } from "../ui/ui-modal.js";
+import { modalOpen, modalClose, kobleFanePiler, sporTekst, bekreft, melding, delLenke } from "../ui/ui-modal.js";
 import { kvitter } from "../ui/kvittering.js";
-import { apneYtSpiller, apneYtKoe } from "../ui/yt-spiller.js";
-import { apneVisNaarKlart } from "../utforsk/explore-apne.js";
-import { stoppEtikett, TYPE_NAVN } from "../visning/stopp-etikett.js";
-import { finnLytteeksempel, ytMaal, ytWatchUrl } from "../visning/presentasjon-modell.js";
-import { erStudentRolle, fraTimeneTikk } from "../visning/fra-timene.js";
+import { apneYtKoe } from "../ui/yt-spiller.js";
+import { fraTimeneTikk } from "../visning/fra-timene.js";
 import { delteTimerNaa } from "../utforsk/explore-timer.js";
 import { settFraListe, antall as antallIUtskrift } from "../utskrift/utskrift-utvalg.js";
-import { kanoniskVis, SIDER_I_HEFTET } from "../utskrift/utskrift-modell.js";
-import { SKJUL_I_STUDENTVISNING, SKJUL_I_HUBEN } from "../felles/feature-flags.js";
-import { isVisible } from "../felles/limits.js";
-import { parseVisVerdi } from "../felles/vis-lenke.js";
+import { SKJUL_I_STUDENTVISNING } from "../felles/feature-flags.js";
+import { erStudentRolle } from "../felles/rolle.js";
 import { escapeHtml } from "../felles/util.js";
 import { getState } from "../data/app-state.js";
 
@@ -46,87 +48,29 @@ const LISTE_ID = "modal-min-liste";
 const DELT_ID = "modal-delt-liste";
 
 // ----------------------------------------------------------------------------
-//  Oppslaget: navn og tilgjengelighet for én adresse
-// ----------------------------------------------------------------------------
-
-// { type, navn, borte }. `navn` er tomt når målet ikke finnes eller ikke er
-// lastet ennå; da brukes navnet i posten. `borte` = kan ikke åpnes nå.
-function slaaOpp(vis) {
-  const m = parseVisVerdi(vis);
-  const ut = { type: TYPE_NAVN[m?.hva] || "", navn: "", borte: false };
-  if (!m || !kanoniskVis(vis)) return { ...ut, borte: true };
-  if (m.hva === "tiår") return { ...ut, navn: `${m.id}-tallet` };
-  if (m.hva === "side") {
-    const skjult = erStudentRolle() && SKJUL_I_HUBEN[m.id === "rotter" ? "sb-rotter" : "sb-om-historie"];
-    return { ...ut, navn: SIDER_I_HEFTET[m.id], borte: skjult };
-  }
-  // En låt spilles selv om den er tatt ut av artistkortet: videoen er ikke vår.
-  if (m.hva === "yt") {
-    const e = finnLytteeksempel(m.id, getState().artists);
-    return { ...ut, navn: e ? `${e.label} (${e.artist})` : "" };
-  }
-  const e = stoppEtikett({ vis });
-  if (e.laster) return ut;
-  if (e.feil) return { ...ut, borte: true };
-  let borte = false;
-  // Kort læreren har skjult, og usjekkede kort når studentene bare ser det sjekkede.
-  if (m.hva === "artist") borte = !isVisible((getState().artists || []).find((a) => a.id === m.id));
-  if (m.hva === "historie") borte = erStudentRolle() && SKJUL_I_STUDENTVISNING.metasjangerhistorier;
-  return { ...ut, navn: borte ? "" : e.navn, borte };
-}
-
-const navnFor = (vis) => slaaOpp(vis).navn || parseVisVerdi(vis)?.id || "";
-
-// { video, start, tittel } for et lytteeksempel, eller null for andre poster.
-// Starttidspunktet bor i lytteeksempelet, så en retting der gjelder her også.
-function lytt(post) {
-  const m = parseVisVerdi(post.vis);
-  if (m?.hva !== "yt") return null;
-  const e = finnLytteeksempel(m.id, getState().artists);
-  return { video: m.id, start: (e && ytMaal(e.url)?.start) || null, tittel: slaaOpp(post.vis).navn || post.navn };
-}
-
-function apnePost(post) {
-  const l = lytt(post);
-  if (l) apneYtSpiller(ytWatchUrl(l.video, null, l.start), l.tittel, { start: l.start });
-  else apneVisNaarKlart(parseVisVerdi(post.vis));
-}
-
-// ----------------------------------------------------------------------------
 //  Vinduene
 // ----------------------------------------------------------------------------
 
-function bygg(id, tittel, kropp) {
-  const wrap = document.createElement("div");
-  wrap.innerHTML = `<div class="modal-backdrop" id="${id}">
-  <div class="modal modal-mine-lister">
-    <div class="modal-head">
-      <h2 id="${id}-tittel">${tittel}</h2>
-      <button class="modal-close btn ghost small">✕</button>
-    </div>
-    ${kropp}
-  </div>
-</div>`;
-  const m = wrap.firstElementChild;
-  document.body.appendChild(m);
-  setupModal(m);
-  initModalHeaders();
-  return m;
-}
-
-const erApen = (id) => !!document.getElementById(id)?.classList.contains("open");
-
 // --- Oversikten -------------------------------------------------------------
+
+const FANER = [["lister", "Lister"], ["sett", "Sett og hørt"]];
+let fane = "lister";
 
 function oversikt() {
   const fra = document.getElementById(OVERSIKT_ID);
   if (fra) return fra;
-  const m = bygg(OVERSIKT_ID, "Mine lister", `
-    <div class="ml-topp">
-      <p class="ml-ingress">Samle kort og lytteeksempler i egne lister. Bokmerket på kortene legger dem til.</p>
-      <button type="button" class="btn small primary" data-ml="ny">Ny liste</button>
+  const faner = FANER.map(([id, navn]) =>
+    `<button type="button" class="dv-fane" role="tab" id="ml-fane-${id}" aria-controls="ml-panel-${id}" data-ml-fane="${id}" data-tekst="${navn}">${navn}</button>`).join("");
+  const m = byggVindu(OVERSIKT_ID, "Mine lister", `
+    <div class="dv-faner ml-faner" role="tablist" aria-label="Mine lister">${faner}</div>
+    <div role="tabpanel" id="ml-panel-lister" aria-labelledby="ml-fane-lister">
+      <div class="ml-topp">
+        <p class="ml-ingress">Samle kort og lytteeksempler i egne lister. Bokmerket på kortene legger dem til.</p>
+        <button type="button" class="btn small primary" data-ml="ny">Ny liste</button>
+      </div>
+      <div id="ml-lister"></div>
     </div>
-    <div id="ml-lister"></div>
+    <div role="tabpanel" id="ml-panel-sett" aria-labelledby="ml-fane-sett"></div>
     <section class="ml-lagring" aria-label="Lagring og kopi">
       <p id="ml-lagring-tekst"></p>
       <div class="ml-knapperad">
@@ -136,7 +80,10 @@ function oversikt() {
       </div>
       <input type="file" id="ml-fil" accept=".json,application/json" aria-label="Velg kopien" hidden>
     </section>`);
+  kobleFanePiler(m.querySelector(".ml-faner"));
   m.addEventListener("click", (e) => {
+    const nyFane = e.target.closest("[data-ml-fane]")?.dataset.mlFane;
+    if (nyFane) { fane = nyFane; tegnOversikt(); return; }
     const rad = e.target.closest("[data-ml-liste]");
     if (rad) { apneListe(rad.dataset.mlListe); return; }
     const valg = e.target.closest("[data-ml]")?.dataset.ml;
@@ -156,6 +103,14 @@ function oversikt() {
 function tegnOversikt() {
   const el = document.getElementById("ml-lister");
   if (!el) return;
+  for (const [id] of FANER) {
+    const valgt = id === fane, b = document.getElementById(`ml-fane-${id}`);
+    b.classList.toggle("active", valgt);
+    b.setAttribute("aria-selected", String(valgt));
+    b.tabIndex = valgt ? 0 : -1;
+    document.getElementById(`ml-panel-${id}`).hidden = !valgt;
+  }
+  if (fane === "sett") tegnSettOgHort(document.getElementById("ml-panel-sett"));
   const lister = sortert(lesLister());
   el.innerHTML = lister.length
     ? `<ul class="ml-rader">${lister.map((l) => `<li><button type="button" class="ml-rad" data-ml-liste="${l.id}"><span class="ml-navn">${escapeHtml(l.navn)}</span><span class="ml-info">${tallTekst(l)}</span><span class="ml-pil" aria-hidden="true">›</span></button></li>`).join("")}</ul>`
@@ -164,9 +119,10 @@ function tegnOversikt() {
   const tekst = document.getElementById("ml-lagring-tekst");
   tekst.classList.toggle("ml-advarsel", !kan);
   tekst.textContent = kan
-    ? "Listene er bare lagret i denne nettleseren. De kan forsvinne hvis du sletter nettleserdata, eller hvis du bruker Safari og det går mer enn sju dager mellom besøkene. Ta en kopi av det du vil beholde."
-    : "Nettleseren lagrer ikke listene. De forsvinner når du lukker siden. Ta en kopi hvis du vil beholde dem.";
-  for (const v of ["kopi", "slett-alt"]) document.querySelector(`#${OVERSIKT_ID} [data-ml="${v}"]`).disabled = !lister.length;
+    ? "Listene, og det du har sett og hørt, er bare lagret i denne nettleseren. Det kan forsvinne hvis du sletter nettleserdata, eller hvis du bruker Safari og det går mer enn sju dager mellom besøkene. Ta en kopi av det du vil beholde."
+    : "Nettleseren lagrer ikke det du gjør her. Det forsvinner når du lukker siden. Ta en kopi hvis du vil beholde det.";
+  const tomt = !lister.length && !harHistorikk(lesHistorikk());
+  for (const v of ["kopi", "slett-alt"]) document.querySelector(`#${OVERSIKT_ID} [data-ml="${v}"]`).disabled = tomt;
 }
 
 export function apneMineLister() {
@@ -177,8 +133,8 @@ export function apneMineLister() {
 
 // --- Kopien -----------------------------------------------------------------
 
-function lastNed(data, filnavn) {
-  const url = URL.createObjectURL(new Blob([kopiTekst(data)], { type: "application/json" }));
+function lastNed(data, filnavn, historikk = null) {
+  const url = URL.createObjectURL(new Blob([kopiTekst(data, historikk)], { type: "application/json" }));
   const a = document.createElement("a");
   a.href = url;
   a.download = filnavn;
@@ -188,7 +144,7 @@ function lastNed(data, filnavn) {
   setTimeout(() => URL.revokeObjectURL(url), 10000);
 }
 
-const taKopi = () => lastNed(lesLister(), kopiFilnavn());
+const taKopi = () => lastNed(lesLister(), kopiFilnavn(), lesHistorikk());
 
 async function hentKopi(fil) {
   let tekst = "";
@@ -197,19 +153,22 @@ async function hentKopi(fil) {
   if (kopi.feil) { melding(kopi.feil, { tittel: "Kopien ble ikke hentet" }); return; }
   let r = null;
   endreLister((d) => { r = flett(d, kopi.data); return r.data; });
+  let h = 0;
+  if (harHistorikk(kopi.historikk)) endreHistorikk((d) => { const f = flettHistorikk(d, kopi.historikk); h = f.nye; return f.data; });
   if (r.utenPlass) { melding(`${r.utenPlass} av listene fikk ikke plass. Slett noen lister og hent kopien igjen.`); return; }
   const deler = [];
   if (r.nye) deler.push(`${r.nye} ${r.nye === 1 ? "liste" : "lister"} hentet`);
   if (r.oppdatert) deler.push(`${r.oppdatert} oppdatert`);
+  if (h) deler.push(`${h} ${h === 1 ? "ny" : "nye"} i Sett og hørt`);
   kvitter(deler.join(", ") || "Alt i kopien fantes fra før");
 }
 
 async function sporSlettAlt() {
-  const ok = await bekreft("Alle listene dine i denne nettleseren blir slettet. Det kan ikke angres. Har du en kopi, kan du hente dem tilbake fra den.",
-    { tittel: "Slette alle listene?", ja: "Slett alt", farlig: true });
+  const ok = await bekreft("Alle listene dine, og alt du har sett og hørt, blir slettet fra denne nettleseren. Det kan ikke angres. Har du en kopi, kan du hente det tilbake fra den.",
+    { tittel: "Slette alt?", ja: "Slett alt", farlig: true });
   if (!ok) return;
   slettAlt();
-  kvitter("Alle listene er slettet");
+  kvitter("Alt er slettet");
 }
 
 // --- Én liste ---------------------------------------------------------------
@@ -226,7 +185,7 @@ const UT_SVG = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stro
 function listevindu() {
   const fra = document.getElementById(LISTE_ID);
   if (fra) return fra;
-  const m = bygg(LISTE_ID, "", `
+  const m = byggVindu(LISTE_ID, "", `
     <div class="ml-topp">
       <p class="ml-ingress" id="ml-tall"></p>
       <div class="ml-knapperad">
@@ -261,13 +220,10 @@ function listevindu() {
 const liste = () => finnListe(lesLister(), aapenId);
 const post = (vis) => liste()?.poster.find((p) => p.vis === vis);
 
-// Navnet på en rad: det kortet har nå, ellers det som ble lagret.
-const postNavn = (p, o = slaaOpp(p.vis)) => o.navn || p.navn || parseVisVerdi(p.vis)?.id || "";
-
 // Selve raden, som åpner kortet. Den samme i egne og delte lister.
 function radHtml(p) {
   const o = slaaOpp(p.vis);
-  const innhold = `<span class="ml-type">${escapeHtml(o.type)}</span><span class="ml-navn">${escapeHtml(postNavn(p, o))}</span>`;
+  const innhold = typeOgNavn(o.type, postNavn(p, o));
   return o.borte
     ? `<span class="ml-apne ml-borte">${innhold}<span class="ml-info">ikke tilgjengelig nå</span></span>`
     : `<button type="button" class="ml-apne" data-ml="apne">${innhold}</button>`;
@@ -405,7 +361,7 @@ let delt = null;
 function deltVindu() {
   const fra = document.getElementById(DELT_ID);
   if (fra) return fra;
-  const m = bygg(DELT_ID, "", `
+  const m = byggVindu(DELT_ID, "", `
     <div class="ml-topp">
       <p class="ml-ingress" id="ml-delt-tekst"></p>
       <div class="ml-knapperad">
@@ -499,6 +455,7 @@ async function lagreTime(id) {
 // Innholdet, bryterne eller listene er endret: tegn det som står åpent.
 export function mineListerTikk() {
   sjekkVentende();
+  settOgHortTikk();
   if (erApen(OVERSIKT_ID)) tegnOversikt();
   if (erApen(DELT_ID)) tegnDelt();
   if (erApen(LISTE_ID)) {
@@ -535,12 +492,14 @@ function sjekkVentende() {
 // Kalles av sidene som har kort: index.html, tre.html og teacher.html.
 export function initMineLister() {
   initListeKnapp({ navn: navnFor });
+  initHistorikk();
   document.querySelectorAll("[data-lister]").forEach((a) => a.addEventListener("click", (e) => {
     e.preventDefault();
     apneMineLister();
   }));
   lyttPaaAndreFaner();
   document.addEventListener(LISTER_HENDELSE, mineListerTikk);
+  document.addEventListener(HISTORIKK_HENDELSE, mineListerTikk);
   document.addEventListener("pensum:synlighet", mineListerTikk);
   document.addEventListener("click", (e) => {
     const b = e.target.closest?.("[data-lagre-time]");

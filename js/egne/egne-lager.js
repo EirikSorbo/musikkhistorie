@@ -1,89 +1,108 @@
 // ============================================================================
 //  MINE LISTER — lagringen (v7.60)
 // ----------------------------------------------------------------------------
-//  Det eneste stedet som vet at listene ligger i nettleseren (localStorage,
-//  «pensum-lister»). Kommer det en konto, byttes denne fila ut, mens vinduet
-//  og knappene er de samme (planen: git ignore/egne-lister-plan.md).
+//  Det eneste stedet som vet at listene og historikken ligger i nettleseren
+//  (localStorage, «pensum-lister» og «pensum-historikk»). Kommer det en konto,
+//  byttes denne fila ut, mens vinduet og knappene er de samme (planen:
+//  git ignore/egne-lister-plan.md).
+//
+//  Listene og det studenten har sett og hørt (v7.62) lagres hver for seg, så
+//  en feil i det ene aldri kan ødelegge det andre.
 //
 //  Hver endring leser det nyeste først og skriver hele objektet, så to faner
 //  ikke skriver over hverandre. Er lagringen sperret eller full, lever
-//  listene i minnet så lenge siden er åpen, og vinduet sier fra.
+//  dataene i minnet så lenge siden er åpen, og vinduet sier fra.
 // ============================================================================
 
 import { normaliserLister, tomt } from "./egne-modell.js";
+import { normaliserHistorikk, tomHistorikk } from "./historikk-modell.js";
 
-const NOKKEL = "pensum-lister";
-const SKADET = "pensum-lister-skadet";
 export const LISTER_HENDELSE = "pensum:lister-endret";
+export const HISTORIKK_HENDELSE = "pensum:historikk-endret";
 
-let minne = null;                    // satt når den siste skrivingen feilet
-let husk = { raa: undefined, data: null };   // parset utgave av det lagrede
+function lagLager({ nokkel, hendelse, normaliser, tomt: nytt }) {
+  const skadetNokkel = `${nokkel}-skadet`;
+  let minne = null;                            // satt når den siste skrivingen feilet
+  let husk = { raa: undefined, data: null };   // parset utgave av det lagrede
 
-function lesRaa() {
-  try { return localStorage.getItem(NOKKEL); } catch (e) { return null; }
-}
+  const lesRaa = () => { try { return localStorage.getItem(nokkel); } catch (e) { return null; } };
+  const meld = () => document.dispatchEvent(new CustomEvent(hendelse));
 
-function tolk(raa) {
-  if (raa === null) return { data: tomt(), skadet: false };
-  try {
-    return { data: normaliserLister(JSON.parse(raa)), skadet: false };
-  } catch (e) {
-    return { data: tomt(), skadet: true };
+  function tolk(raa) {
+    if (raa === null) return { data: nytt(), skadet: false };
+    try {
+      return { data: normaliser(JSON.parse(raa)), skadet: false };
+    } catch (e) {
+      return { data: nytt(), skadet: true };
+    }
   }
-}
 
-export function lesLister() {
-  if (minne) return minne;
-  const raa = lesRaa();
-  if (husk.data && husk.raa === raa) return husk.data;
-  const { data } = tolk(raa);
-  husk = { raa, data };
-  return data;
-}
+  function les() {
+    if (minne) return minne;
+    const raa = lesRaa();
+    if (husk.data && husk.raa === raa) return husk.data;
+    const { data } = tolk(raa);
+    husk = { raa, data };
+    return data;
+  }
 
-// Skriver og melder fra. false = listene ligger bare i minnet.
-export function lagreLister(data) {
-  const forrige = lesRaa();
-  try {
-    // Kan ikke det gamle leses, legges det til side i stedet for å forsvinne.
-    if (forrige !== null && tolk(forrige).skadet) localStorage.setItem(SKADET, forrige);
-    localStorage.setItem(NOKKEL, JSON.stringify(data));
+  // Skriver og melder fra. false = dataene ligger bare i minnet.
+  function lagre(data) {
+    const forrige = lesRaa();
+    try {
+      // Kan ikke det gamle leses, legges det til side i stedet for å forsvinne.
+      if (forrige !== null && tolk(forrige).skadet) localStorage.setItem(skadetNokkel, forrige);
+      localStorage.setItem(nokkel, JSON.stringify(data));
+      minne = null;
+    } catch (e) {
+      minne = data;
+    }
+    meld();
+    return !minne;
+  }
+
+  function slett() {
+    try { localStorage.removeItem(nokkel); localStorage.removeItem(skadetNokkel); } catch (e) { /* sperret: bare minnet */ }
     minne = null;
-  } catch (e) {
-    minne = data;
+    meld();
   }
-  meld();
-  return !minne;
+
+  // Les, endre og skriv i ett: `f` får det nyeste og gir det nye. Er det det
+  // samme, skrives ingenting (uten når det bare ligger i minnet: prøv igjen).
+  function endre(f) {
+    const naa = les(), ny = f(naa);
+    return ny === naa && !minne ? true : lagre(ny);
+  }
+
+  return { nokkel, les, endre, slett, meld, iMinnet: () => !!minne };
 }
 
-// Les, endre og skriv i ett: `endre` får det nyeste og gir det nye.
-export const endreLister = (endre) => lagreLister(endre(lesLister()));
+const lister = lagLager({ nokkel: "pensum-lister", hendelse: LISTER_HENDELSE, normaliser: normaliserLister, tomt });
+const historikk = lagLager({ nokkel: "pensum-historikk", hendelse: HISTORIKK_HENDELSE, normaliser: normaliserHistorikk, tomt: tomHistorikk });
+const alle = [lister, historikk];
 
-export function slettAlt() {
-  try { localStorage.removeItem(NOKKEL); localStorage.removeItem(SKADET); } catch (e) { /* sperret: bare minnet */ }
-  minne = null;
-  meld();
-}
+export const lesLister = lister.les;
+export const endreLister = lister.endre;
+export const lesHistorikk = historikk.les;
+export const endreHistorikk = historikk.endre;
+
+export const slettAlt = () => alle.forEach((l) => l.slett());
 
 // Kan nettleseren lagre i det hele tatt?
 export function kanLagre() {
-  if (minne) return false;
+  if (alle.some((l) => l.iMinnet())) return false;
   try {
-    localStorage.setItem(`${NOKKEL}-prove`, "1");
-    localStorage.removeItem(`${NOKKEL}-prove`);
+    localStorage.setItem("pensum-lister-prove", "1");
+    localStorage.removeItem("pensum-lister-prove");
     return true;
   } catch (e) {
     return false;
   }
 }
 
-function meld() {
-  document.dispatchEvent(new CustomEvent(LISTER_HENDELSE));
-}
-
 // Endret i en annen fane: denne siden skal vise det samme.
 export function lyttPaaAndreFaner() {
   window.addEventListener("storage", (e) => {
-    if (e.key === NOKKEL || e.key === null) meld();
+    alle.forEach((l) => { if (e.key === l.nokkel || e.key === null) l.meld(); });
   });
 }

@@ -44,6 +44,7 @@ import {
 import { modalOpen, VISNING_SVG } from "./ui-modal.js";
 import { kortUtskriftHtml } from "../utskrift/utskrift-utvalg.js";
 import { listeKnappHtml } from "../egne/liste-knapp.js";
+import { hortKnappHtml, settMerkeHtml } from "../egne/historikk.js";
 import { ytMaal, ytSpillelisteUrl, ytSpillelisteIder } from "../visning/presentasjon-modell.js";
 import { wireProposeFoot } from "./ui-edit.js";
 import { etterNivaa, aktivtNivaa, NIVAA_TEKST, viktighetSynlig } from "./viktighet.js";
@@ -121,6 +122,7 @@ export function renderResultList(el, artists, onSelect) {
     return `
     <div class="result-row" data-id="${escapeHtml(a.id)}" tabindex="0" role="button">
       <span class="result-name result-link">${escapeHtml(a.name)}</span>
+      ${settMerkeHtml(`artist:${a.id}`)}
       <span class="result-meta">
         ${tags}
       </span>
@@ -277,7 +279,7 @@ export function artistGalleriHtml(liste, { visPrioritet = false } = {}) {
       ? `<span class="tag tag-prio prio-${prio} ar-prio" title="${PRIO_LABELS[prio]}" role="img" aria-label="${PRIO_LABELS[prio]}">${PRIO_ICONS[prio]}</span>`
       : "";
     return `<button type="button" class="ar-kort" data-galleri-id="${escapeHtml(a.id)}">
-      <span class="ar-bilde">${prioMerke}${url ? imgTag(url, a.name, 250) : `<span class="ar-initialer" aria-hidden="true">${escapeHtml((a.name || "?").split(/\s+/).map((o) => o[0]).slice(0, 2).join(""))}</span>`}</span>
+      <span class="ar-bilde">${prioMerke}${settMerkeHtml(`artist:${a.id}`)}${url ? imgTag(url, a.name, 250) : `<span class="ar-initialer" aria-hidden="true">${escapeHtml((a.name || "?").split(/\s+/).map((o) => o[0]).slice(0, 2).join(""))}</span>`}</span>
       <span class="ar-navn">${escapeHtml(a.name)}</span>
       ${sjangre ? `<span class="ar-linje ar-sjanger">${escapeHtml(sjangre)}</span>` : ""}
       ${under ? `<span class="ar-linje">${escapeHtml(under)}</span>` : ""}
@@ -836,7 +838,8 @@ function eksempelRader(par, tomTekst) {
     // brukerønske 2026-10-01), som navn og år i artistlista. Sjangerboblen
     // står foran artistnavnet fra v6.35 (brukervalg 2026-10-04), så navnene
     // står på linje helt til høyre.
-    return `<li class="pl-item"><a class="lytt-lenke" href="${escapeHtml(m.url)}" target="_blank" rel="noopener">${sentralMerke(m)}${escapeHtml(m.label || m.url)}${yInfo}</a><span class="pl-hoyre">${rowTag} <span class="pl-artist">${escapeHtml(a.name)}</span></span>${video ? listeKnappHtml({ vis: `yt:${video}`, navn: `${m.label || "Lytteeksempel"} (${a.name})` }) : ""}</li>`;
+    const maal = video ? { vis: `yt:${video}`, navn: `${m.label || "Lytteeksempel"} (${a.name})` } : null;
+    return `<li class="pl-item"><a class="lytt-lenke" href="${escapeHtml(m.url)}" target="_blank" rel="noopener">${sentralMerke(m)}${escapeHtml(m.label || m.url)}${yInfo}</a><span class="pl-hoyre">${rowTag} <span class="pl-artist">${escapeHtml(a.name)}</span></span>${maal ? hortKnappHtml(maal) + listeKnappHtml(maal) : ""}</li>`;
   });
   if (!items.length) return { total: 0, html: `<p class="muted empty">${escapeHtml(tomTekst)}</p>`, ider: [] };
   return { total: items.length, html: `<ul class="pl-list">${items.join("")}</ul>`, ider };

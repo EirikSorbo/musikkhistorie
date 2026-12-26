@@ -5,10 +5,11 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
   tomt, listeVis, normaliserLister, lagListe, giNavn, slettListe, leggTil, fjern, flytt, finnListe, sortert,
-  listerMed, tallTekst, kopiTekst, kopiFilnavn, lesKopi, flett, LISTE_MAKS, POST_MAKS, NAVN_MAKS, KOPI_TYPE,
+  listerMed, tallTekst, flett, LISTE_MAKS, POST_MAKS, NAVN_MAKS,
   leggInnListe, finnFra,
 } from "../../js/egne/egne-modell.js";
 import { listeLenke, erListeLenke, lesListeLenke, LENKE_MAKS } from "../../js/egne/egne-lenke.js";
+import { kopiTekst, kopiFilnavn, lesKopi, KOPI_TYPE } from "../../js/egne/egne-kopi.js";
 import { UTSKRIFT_TYPER } from "../../js/utskrift/utskrift-modell.js";
 
 const les = (f) => readFileSync(new URL(`../../${f}`, import.meta.url), "utf8");

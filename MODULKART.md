@@ -5,7 +5,7 @@ Kartet lages av `tools/modulkart.js` og skal ikke redigeres for hånd: endre inn
 i fila og kjør `./bump.sh` (eller `node tools/modulkart.js`). Pre-push-kroken og GitHub
 stopper et kart som ikke stemmer med filene.
 
-140 filer i 12 mapper.
+147 filer i 12 mapper.
 
 | Mappe | Innhold | Filer |
 |---|---|---|
@@ -16,10 +16,10 @@ stopper et kart som ikke stemmer med filene.
 | `js/laerer/` | Lærersiden | 9 |
 | `js/forslag/` | Endringsforslag | 3 |
 | `js/utskrift/` | Utskrift | 2 |
-| `js/egne/` | Mine lister | 5 |
+| `js/egne/` | Mine lister | 11 |
 | `js/ui/` | Byggeklosser for skjermen | 18 |
 | `js/data/` | Data | 17 |
-| `js/felles/` | Felles hjelpere | 17 |
+| `js/felles/` | Felles hjelpere | 18 |
 | `js/vendor/` | Tredjepart | 1 |
 
 ## Reglene koden holder seg til
@@ -165,15 +165,21 @@ Utvalget til heftet og heftets oppbygning. Selve siden er js/utskrift.js.
 
 ## `js/egne/` Mine lister
 
-Studentenes egne lister over kort og lytteeksempler: modellen, lagringen i nettleseren, bokmerkeknappen og vinduet.
+Studentenes egne lister over kort og lytteeksempler, og hva de har sett og hørt: modellene, lagringen i nettleseren, knappene på kortene og vinduet.
 
 | Fil | Hva den gjør |
 |---|---|
+| `egne-kopi.js` | MINE LISTER — kopien som fil (v7.62, lå i egne-modell.js) |
 | `egne-lager.js` | MINE LISTER — lagringen (v7.60) |
 | `egne-lenke.js` | MINE LISTER — en liste som lenke (v7.61) |
 | `egne-modell.js` | MINE LISTER — modellen (v7.60, brukerbestilling 2026-12-25) |
+| `historikk-modell.js` | SETT OG HØRT — modellen (v7.62, trinn 3 i git ignore/egne-lister-plan.md) |
+| `historikk.js` | SETT OG HØRT — registreringen, «Hørt»-knappen og haken (v7.62) |
 | `liste-knapp.js` | MINE LISTER — «Legg til i liste» på kortene og radene (v7.60) |
 | `mine-lister.js` | MINE LISTER — vinduene (v7.60) |
+| `oppslag.js` | MINE LISTER — oppslaget: navn og tilgjengelighet for én adresse |
+| `sett-og-hort.js` | SETT OG HØRT — fanen i Mine lister, og «Hva mangler jeg?» (v7.62) |
+| `vindu.js` | MINE LISTER — byggeklossene vinduene deler (v7.62, lå i mine-lister.js) |
 
 ## `js/ui/` Byggeklosser for skjermen
 
@@ -240,6 +246,7 @@ Små hjelpere og vokabular som flere deler av appen bruker: tekst og lenker, kil
 | `podkast-rekkefolge.js` | PODKASTENES REKKEFØLGE (v6.48, brukerbestilling 2026-10-06) |
 | `punkter.js` | OPPSUMMERINGSPUNKTER (v5.50) — 3–5 korte punkter per beskrivelse |
 | `rich-text.js` | RIK TEKST — markdown-light for ALL løpende tekst i appen |
+| `rolle.js` | ROLLEN — er dette studentvisningen? (v7.62, lå i js/visning/fra-timene.js) |
 | `search.js` | SØK — én indeks over alt innholdet i appen |
 | `side-faner.js` | LÆRERHÅNDBOKEN I FANER (v7.27, brukerønske 2026-11-09) |
 | `sjekket.js` | BARE SJEKKET INNHOLD FOR STUDENTENE (v6.89, brukervalg 2026-10-13) |

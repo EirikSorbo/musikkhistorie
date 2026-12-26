@@ -27,13 +27,6 @@ import { escapeHtml } from "../felles/util.js";
 
 const MODAL_ID = "modal-fra-timene";
 
-// Studentrollen: valgt i rollevalget på forsiden (pensum-role). Læreren som
-// er logget inn, får sitt eget Visning-vindu uansett rolle.
-export function erStudentRolle() {
-  if (typeof document !== "undefined" && document.body.classList.contains("role-student")) return true;
-  try { return localStorage.getItem("pensum-role") === "student"; } catch (e) { return false; }
-}
-
 function byggModal() {
   const wrap = document.createElement("div");
   wrap.innerHTML = `<div class="modal-backdrop" id="${MODAL_ID}">

@@ -195,6 +195,33 @@ test("mine lister: spilleren med kø, en delt liste og timene", async ({ page },
   await sjekk(page, testInfo, "fra-timene", { inkluder: "#modal-fra-timene" });
 });
 
+test("sett og hørt: fanen, det som mangler, spilleren og haken i galleriet", async ({ page }, testInfo) => {
+  await falskYouTube(page.context());
+  await skrivDok("content", "synlighet", { ...INNHOLD.synlighet, student: { ...INNHOLD.synlighet.student, egneLister: false } });
+  await forbered(page);
+  await page.addInitScript(() => localStorage.setItem("pensum-historikk", JSON.stringify({
+    v: 1, sett: { "artist:muddy": Date.now(), "tiår:1950": 1 }, hort: { "yt:abcdefghijk": 1 },
+  })));
+  await apne(page, "/index.html?lister=1");
+  await page.getByRole("tab", { name: "Sett og hørt" }).click();
+  await expect(page.locator("#sh-mangler .ml-rad").first()).toBeVisible();
+  await sjekk(page, testInfo, "sett-og-hort", { inkluder: "#modal-mine-lister" });
+  await page.locator("#sh-mangler .ml-rad").first().click();
+  await expect(page.locator("#modal-mangler")).toHaveClass(/open/);
+  await sjekk(page, testInfo, "hva-mangler", { inkluder: "#modal-mangler" });
+  await apne(page, "/index.html?vis=yt:abcdefghijk");
+  await expect(page.locator("#modal-yt .hort-knapp")).toHaveText("Hørt");
+  await sjekk(page, testInfo, "spiller-hort", { inkluder: "#modal-yt" });
+  await apne(page, "/index.html?vis=artister");
+  await page.locator("#sp-genre").selectOption({ label: "Blues" });
+  await expect(page.locator('[data-galleri-id="muddy"] .sett-merke')).toBeVisible();
+  await sjekk(page, testInfo, "galleri-med-hake", { inkluder: "#modal-artister" });
+  await apne(page, "/index.html?vis=lytt");
+  await page.locator("#modal-lytt").getByRole("button", { name: /Blues/ }).first().click();
+  await expect(page.locator("#modal-spilleliste .hort-rad")).toBeVisible();
+  await sjekk(page, testInfo, "spilleliste-hort", { inkluder: "#modal-spilleliste" });
+});
+
 test("forslagsskjemaet", async ({ page }, testInfo) => {
   await forbered(page);
   await apne(page, "/student.html");

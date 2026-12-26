@@ -40,7 +40,7 @@ const MAPPER = [
   ["utskrift", "Utskrift",
     "Utvalget til heftet og heftets oppbygning. Selve siden er js/utskrift.js."],
   ["egne", "Mine lister",
-    "Studentenes egne lister over kort og lytteeksempler: modellen, lagringen i nettleseren, bokmerkeknappen og vinduet."],
+    "Studentenes egne lister over kort og lytteeksempler, og hva de har sett og hørt: modellene, lagringen i nettleseren, knappene på kortene og vinduet."],
   ["ui", "Byggeklosser for skjermen",
     "Artistkortene og listene, modalene og meldingsboksene, tidslinjene, teknologikortene, oversikten på lærersiden, skjemadelene og YouTube-spilleren."],
   ["data", "Data",

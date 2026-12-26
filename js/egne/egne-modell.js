@@ -24,7 +24,6 @@ import { UTSKRIFT_TYPER, SIDER_I_HEFTET } from "../utskrift/utskrift-modell.js";
 import { parseVisVerdi, byggVisVerdi } from "../felles/vis-lenke.js";
 
 export const FORMAT = 1;
-export const KOPI_TYPE = "historieappen-lister";
 
 // Tak som ingen merker i vanlig bruk, men som holder en håndlaget eller
 // ødelagt kopi fra å fylle lagringen.
@@ -183,31 +182,6 @@ export function tallTekst(liste) {
   if (kort) deler.push(`${kort} kort`);
   if (lytt) deler.push(`${lytt} ${lytt === 1 ? "lytteeksempel" : "lytteeksempler"}`);
   return deler.join(" og ") || "Tom";
-}
-
-// ----------------------------------------------------------------------------
-//  Kopien (fil)
-// ----------------------------------------------------------------------------
-
-export const kopiTekst = (data, naa = Date.now()) =>
-  JSON.stringify({ type: KOPI_TYPE, v: FORMAT, laget: new Date(naa).toISOString(), lister: data.lister }, null, 1);
-
-// `navn` gir en kopi av én liste filnavn etter lista.
-export const kopiFilnavn = (naa = Date.now(), navn = "mine-lister") => {
-  const d = new Date(naa);
-  const to = (n) => String(n).padStart(2, "0");
-  const trygt = navn.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-+|-+$/g, "").slice(0, 40) || "liste";
-  return `${trygt}-${d.getFullYear()}-${to(d.getMonth() + 1)}-${to(d.getDate())}.json`;
-};
-
-// { data } eller { feil } med teksten studenten får.
-export function lesKopi(tekst) {
-  let raa = null;
-  try { raa = JSON.parse(tekst); } catch (e) { /* ikke JSON: samme melding som en fremmed fil */ }
-  if (raa?.type !== KOPI_TYPE) return { feil: "Dette er ikke en kopi av listene dine. Velg fila du lastet ned med «Ta kopi»." };
-  if (Number(raa.v) > FORMAT) return { feil: "Kopien er laget med en nyere utgave av appen. Last siden på nytt og prøv igjen." };
-  const data = normaliserLister(raa);
-  return data.lister.length ? { data } : { feil: "Det er ingen lister i denne kopien." };
 }
 
 // Fletter en kopi inn i det som ligger her. Ingen lister slettes. Finnes lista

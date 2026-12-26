@@ -66,7 +66,8 @@ export const SKJUL_I_STUDENTVISNING = {
   // Skjult til læreren slår det på (brukervalg 2026-10-03).
   fraTimene:            true,
   // «Mine lister» (v7.60, js/egne/): bokmerket i toppmenyen, på kortene og i
-  // spillelistene (html.skjul-egne-lister). Skjult til læreren slår det på.
+  // spillelistene (html.skjul-egne-lister), og «Sett og hørt» (v7.62): hakene,
+  // «Hørt»-knappene og registreringen. Skjult til læreren slår det på.
   egneLister:           true,
   // «Bare sjekket innhold» (v6.89): true = det usjekkede er skjult.
   usjekket:             false,

@@ -94,6 +94,15 @@ Ingen innlogging for studentene – de åpner bare lenken og bidrar.
   lagres hos oss, og mottakeren velger selv om den skal lagres. Lister som gir
   over 6000 tegn, deles som fil. Bokmerket på en time i «Fra timene» lagrer den
   som liste.
+  Fanen **Sett og hørt** (v7.62) viser kortene studenten sist hadde åpne, og
+  lytteeksemplene som er merket som hørt. Et kort er sett når det har stått
+  øverst i to sekunder, og «Hørt» trykker studenten selv, i spilleren eller på
+  raden i spillelistene. «Hva mangler jeg?» teller begge per metasjanger og per
+  tiår, og åpner en liste over det som mangler. Kort som er sett, har en dempet
+  hake i Finn artister. Historikken ligger for seg selv i nettleseren
+  (localStorage `pensum-historikk`), følger med i «Ta kopi», men aldri i en delt
+  liste. Studenten kan slå den av og tømme den. Det en innlogget lærer åpner,
+  registreres aldri (`erStudent` i `js/egne/historikk.js`).
 - **Sanntid**: alle ser endringer umiddelbart (Firebase Firestore).
 - **Lærermodus** (Google-innlogging): Skrivebord med arbeidsflyt-innboks og
   sjekk-fremdrift per innholdskategori, Oversikt over pensumets form og hull,

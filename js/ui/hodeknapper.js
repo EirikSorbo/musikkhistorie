@@ -6,7 +6,8 @@
 //  følger kortets mål, data-vis på modalen, som åpnerne setter. Denne modulen
 //  ser åpning (class) og målbytte (data-vis) i alle modaler, også de som lages
 //  etter oppstart, så ingen åpner må vite om knappene. Lå i
-//  utskrift-utvalg.js til v7.59.
+//  utskrift-utvalg.js til v7.59. Fra v7.62 brukes den også til å se hvilket
+//  kort som står åpent (js/egne/historikk.js).
 // ============================================================================
 
 const lyttere = [];
@@ -14,8 +15,9 @@ let observator = null;
 
 // `monter` setter inn knappen i hodene som mangler den (skal være
 // idempotent), og `oppdater(modal)` setter tilstanden i ett åpent kort.
-export function folgKortene({ monter, oppdater }) {
-  lyttere.push({ monter, oppdater });
+// `lukket` kalles når et vindu er lukket.
+export function folgKortene({ monter = () => {}, oppdater, lukket = () => {} }) {
+  lyttere.push({ monter, oppdater, lukket });
   monter();
   document.querySelectorAll(".modal-backdrop.open").forEach(oppdater);
   if (observator || !("MutationObserver" in window)) return;
@@ -23,7 +25,7 @@ export function folgKortene({ monter, oppdater }) {
     for (const m of mutasjoner) {
       const el = m.target;
       if (!el.classList?.contains("modal-backdrop")) continue;
-      if (m.attributeName === "class" && !el.classList.contains("open")) continue;
+      if (m.attributeName === "class" && !el.classList.contains("open")) { lyttere.forEach((l) => l.lukket()); continue; }
       for (const l of lyttere) { l.monter(); l.oppdater(el); }
     }
   });
