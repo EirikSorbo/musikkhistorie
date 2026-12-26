@@ -1,13 +1,14 @@
 // ============================================================================
 //  MINE LISTER — lagringen (v7.60)
 // ----------------------------------------------------------------------------
-//  Det eneste stedet som vet at listene, historikken og notatene ligger i
-//  nettleseren (localStorage, «pensum-lister», «pensum-historikk» og
-//  «pensum-notater»). Kommer det en konto, byttes denne fila ut, mens vinduet
-//  og knappene er de samme (planen: git ignore/egne-lister-plan.md).
+//  Det eneste stedet som vet at dataene ligger i nettleseren (localStorage).
+//  Kommer det en konto, byttes denne fila ut, mens vinduet og knappene er de
+//  samme (planen: git ignore/egne-lister-plan.md).
 //
-//  Listene, det studenten har sett og hørt (v7.62) og notatene (v7.63) lagres
-//  hver for seg, så en feil i det ene aldri kan ødelegge det andre.
+//  Listene («pensum-lister»), det studenten har sett og hørt
+//  («pensum-historikk», v7.62), notatene («pensum-notater», v7.63) og svarene
+//  fra øvingen («pensum-oving», v7.64) lagres hver for seg, så en feil i det
+//  ene aldri kan ødelegge det andre.
 //
 //  Hver endring leser det nyeste først og skriver hele objektet, så to faner
 //  ikke skriver over hverandre. Er lagringen sperret eller full, lever
@@ -17,10 +18,12 @@
 import { normaliserLister, tomt } from "./egne-modell.js";
 import { normaliserHistorikk, tomHistorikk } from "./historikk-modell.js";
 import { normaliserNotater, tommeNotater } from "./notat-modell.js";
+import { normaliserOving, tomOving } from "./oving-modell.js";
 
 export const LISTER_HENDELSE = "pensum:lister-endret";
 export const HISTORIKK_HENDELSE = "pensum:historikk-endret";
 export const NOTAT_HENDELSE = "pensum:notater-endret";
+export const OVING_HENDELSE = "pensum:oving-endret";
 
 function lagLager({ nokkel, hendelse, normaliser, tomt: nytt }) {
   const skadetNokkel = `${nokkel}-skadet`;
@@ -82,7 +85,8 @@ function lagLager({ nokkel, hendelse, normaliser, tomt: nytt }) {
 const lister = lagLager({ nokkel: "pensum-lister", hendelse: LISTER_HENDELSE, normaliser: normaliserLister, tomt });
 const historikk = lagLager({ nokkel: "pensum-historikk", hendelse: HISTORIKK_HENDELSE, normaliser: normaliserHistorikk, tomt: tomHistorikk });
 const notater = lagLager({ nokkel: "pensum-notater", hendelse: NOTAT_HENDELSE, normaliser: normaliserNotater, tomt: tommeNotater });
-const alle = [lister, historikk, notater];
+const oving = lagLager({ nokkel: "pensum-oving", hendelse: OVING_HENDELSE, normaliser: normaliserOving, tomt: tomOving });
+const alle = [lister, historikk, notater, oving];
 
 export const lesLister = lister.les;
 export const endreLister = lister.endre;
@@ -90,6 +94,8 @@ export const lesHistorikk = historikk.les;
 export const endreHistorikk = historikk.endre;
 export const lesNotater = notater.les;
 export const endreNotater = notater.endre;
+export const lesOving = oving.les;
+export const endreOving = oving.endre;
 
 export const slettAlt = () => alle.forEach((l) => l.slett());
 

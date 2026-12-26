@@ -69,6 +69,10 @@ export const SKJUL_I_STUDENTVISNING = {
   // spillelistene (html.skjul-egne-lister), og «Sett og hørt» (v7.62): hakene,
   // «Hørt»-knappene og registreringen. Skjult til læreren slår det på.
   egneLister:           true,
+  // «Øv» i Mine lister (v7.64, js/egne/oving.js): oppsummeringspunktene som
+  // øvingskort. Egen bryter, så øvingen kan slippes fri uten at punktene vises
+  // på kortene, og fordi punktene bør leses gjennom først.
+  oving:                true,
   // «Bare sjekket innhold» (v6.89): true = det usjekkede er skjult.
   usjekket:             false,
 };

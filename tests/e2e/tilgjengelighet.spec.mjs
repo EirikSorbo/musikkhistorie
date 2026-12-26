@@ -19,7 +19,7 @@ import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { writeFileSync, mkdirSync } from "node:fs";
 import { dirname } from "node:path";
-import { såFrø, rydd, skrivDok, INNHOLD } from "./frø.mjs";
+import { såFrø, rydd, skrivDok, INNHOLD, ARTISTER } from "./frø.mjs";
 import { falskYouTube } from "./falsk-youtube.mjs";
 import { forbered, apne, loggInnSomLaerer } from "./hjelp.mjs";
 
@@ -243,6 +243,25 @@ test("notater: feltet på kortet og i spilleren, og fanen", async ({ page }, tes
   await page.getByRole("tab", { name: "Notater" }).click();
   await expect(page.locator("#nt-spor .ml-navn")).toHaveText(["Muddy Waters"]);
   await sjekk(page, testInfo, "notater-fanen", { inkluder: "#modal-mine-lister" });
+});
+
+test("øv på lista: kortet, punktene og resultatet", async ({ page }, testInfo) => {
+  await skrivDok("content", "synlighet", { ...INNHOLD.synlighet, student: { ...INNHOLD.synlighet.student, egneLister: false, oving: false } });
+  await skrivDok("artists", "muddy", { ...ARTISTER.muddy, punkter: ["Tok deltabluesen til Chicago"] });
+  await forbered(page);
+  await page.addInitScript(() => localStorage.setItem("pensum-lister", JSON.stringify({ v: 1, lister: [
+    { id: "a", navn: "Blues", laget: 1, endret: 1, poster: ["artist:muddy", "artist:otis"].map((vis) => ({ vis, navn: vis, lagt: 1 })) },
+  ] })));
+  await apne(page, "/index.html?lister=1");
+  await page.locator("#modal-mine-lister").getByRole("button", { name: /Blues/ }).click();
+  await page.locator("#modal-min-liste").getByRole("button", { name: "Øv", exact: true }).click();
+  await expect(page.locator("#ov-navn")).toHaveText("Muddy Waters");
+  await sjekk(page, testInfo, "ov-kort", { inkluder: "#modal-ov" });
+  await page.getByRole("button", { name: "Vis punktene" }).click();
+  await sjekk(page, testInfo, "ov-punkter", { inkluder: "#modal-ov" });
+  await page.getByRole("button", { name: "Usikker" }).click();
+  await expect(page.locator("#ov-resultat")).toHaveText("Du kunne 0 av 1");
+  await sjekk(page, testInfo, "ov-resultat", { inkluder: "#modal-ov" });
 });
 
 test("forslagsskjemaet", async ({ page }, testInfo) => {

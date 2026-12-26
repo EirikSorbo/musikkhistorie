@@ -5161,7 +5161,7 @@ button.ml-apne:hover .ml-navn { color: var(--accent-2); }
 .ml-knapp:disabled { opacity: 0.3; cursor: default; }
 /* Fanen «Sett og hørt» og vinduet med det som mangler (v7.62). */
 .ml-faner { margin-top: 0; }
-:is(#ml-panel-sett, #ml-panel-notater, #modal-mangler) [hidden] { display: none; }
+:is(#ml-panel-sett, #ml-panel-notater, #modal-mangler, #modal-ov) [hidden] { display: none; }
 .sh-del { margin-top: 24px; }
 .sh-del h3 { margin: 0 0 8px; font-size: 1rem; }
 .sh-del > .dv-lenke { margin-top: 8px; }
@@ -5187,6 +5187,34 @@ button.ml-apne:hover .ml-navn { color: var(--accent-2); }
   .sh-rad .ml-navn { flex-basis: calc(100% - 40px); }
   .sh-rad .ml-pil { order: 1; }
   .sh-rad .sh-maal { order: 2; flex: 1 1 40%; }
+}
+
+/* Øv på lista (v7.64, js/egne/oving.js): ett kort om gangen. Høyden er fast nok
+   til at knappene ikke flytter seg fra kort til kort. */
+.ov-topp { display: flex; align-items: center; gap: 14px; font-size: 0.85rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.ov-topp .sh-bar { flex: 1; }
+.ov-kort { min-height: 260px; margin-top: 18px; }
+.ov-kort h3 { margin: 0; font-size: 1.6rem; line-height: 1.2; overflow-wrap: anywhere; }
+.ov-kort .ml-type { display: block; margin-bottom: 2px; }
+#ov-bilde figure { float: right; width: 165px; margin: 0 0 12px 20px; }
+#ov-bilde img { display: block; width: 100%; height: 200px; object-fit: cover; }
+#ov-bilde .image-credit { display: block; margin-top: 4px; line-height: 1.35; }
+#ov-tenk { margin: 10px 0 0; font-size: 0.92rem; }
+.ov-svar { margin-top: 14px; }
+.ov-svar:focus { outline: none; }
+.ov-svar .punkter { max-width: 60ch; line-height: 1.5; }
+.ov-knapper { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--line); }
+.ov-knapper .btn { min-height: 44px; min-width: 7rem; }
+#ov-slutt h3 { margin: 0 0 4px; font-size: 1.4rem; }
+#ov-slutt h3:focus { outline: none; }
+#ov-slutt > p { margin: 0 0 12px; font-size: 0.92rem; }
+#ov-slutt .ov-knapper { padding-top: 0; border-top: 0; }
+#ov-utelatt { margin: 16px 0 0; font-size: 0.82rem; }
+@media (max-width: 560px) {
+  #ov-bilde figure { width: 110px; margin-left: 14px; }
+  #ov-bilde img { height: 135px; }
+  .ov-kort h3 { font-size: 1.35rem; }
+  .ov-knapper .btn { flex: 1; }
 }
 
 /* Kvitteringen (js/ui/kvittering.js): kort linje nederst, over kortene. */

@@ -257,6 +257,8 @@ test("i gjennomgangen av en time: tastene skriver i feltet, og neste kort får s
   await apne(page, "/index.html");
   await page.locator(".nav [data-visning]").click();
   await page.locator("#modal-fra-timene .sj-rad").click();
+  // Pila virker først når timen er hentet. Til da står det «…».
+  await expect(page.locator("#pres-teller")).toHaveText("Oversikt");
   await page.locator("#pres-neste").click();
   await expect(page.locator("#detail-name")).toHaveText("Muddy Waters");
   await knapp(kort(page)).click();

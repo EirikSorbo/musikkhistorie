@@ -245,6 +245,8 @@ test("kortene i studentens gjennomgang av en time blir sett", async ({ page }) =
   await apne(page, "/index.html");
   await page.locator(".nav [data-visning]").click();
   await page.locator("#modal-fra-timene .sj-rad").click();
+  // Pila virker først når timen er hentet. Til da står det «…».
+  await expect(page.locator("#pres-teller")).toHaveText("Oversikt");
   await page.locator("#pres-neste").click();
   await expect(page.locator("#modal-detail")).toHaveClass(/open/);
   await expect.poll(() => settVis(page), { timeout: 5000 }).toEqual(["artist:muddy"]);

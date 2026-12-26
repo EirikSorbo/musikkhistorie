@@ -111,6 +111,14 @@ Ingen innlogging for studentene – de åpner bare lenken og bidrar.
   følger med i «Ta kopi», men aldri i en delt liste, og læreren ser dem ikke. I
   utskriften er «Notatene mine» et eget valg som er av til studenten huker det
   på.
+  **Øv** på en liste (v7.64) viser ett kort om gangen med navn og bilde.
+  Studenten tenker etter, snur det for å se oppsummeringspunktene, og svarer
+  «Kan» eller «Usikker». Det usikre kommer igjen til slutt i runden og først
+  neste gang. Bare artister, sjangre og innovasjoner med punkter er med, og
+  vinduet sier hvor mange som ble hoppet over. Svarene hører til kortet, ikke
+  til lista (localStorage `pensum-oving`), og følger med i «Ta kopi». Øvingen
+  har egen bryter (`oving`), så den kan slippes fri uten at punktene vises på
+  kortene.
 - **Sanntid**: alle ser endringer umiddelbart (Firebase Firestore).
 - **Lærermodus** (Google-innlogging): Skrivebord med arbeidsflyt-innboks og
   sjekk-fremdrift per innholdskategori, Oversikt over pensumets form og hull,

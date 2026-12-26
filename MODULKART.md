@@ -5,7 +5,7 @@ Kartet lages av `tools/modulkart.js` og skal ikke redigeres for hånd: endre inn
 i fila og kjør `./bump.sh` (eller `node tools/modulkart.js`). Pre-push-kroken og GitHub
 stopper et kart som ikke stemmer med filene.
 
-150 filer i 12 mapper.
+152 filer i 12 mapper.
 
 | Mappe | Innhold | Filer |
 |---|---|---|
@@ -16,7 +16,7 @@ stopper et kart som ikke stemmer med filene.
 | `js/laerer/` | Lærersiden | 9 |
 | `js/forslag/` | Endringsforslag | 3 |
 | `js/utskrift/` | Utskrift | 2 |
-| `js/egne/` | Mine lister | 14 |
+| `js/egne/` | Mine lister | 16 |
 | `js/ui/` | Byggeklosser for skjermen | 18 |
 | `js/data/` | Data | 17 |
 | `js/felles/` | Felles hjelpere | 18 |
@@ -181,6 +181,8 @@ Studentenes egne lister over kort og lytteeksempler, og hva de har sett og hørt
 | `notat.js` | NOTATER — ikonet og feltet på kortene og i spilleren (v7.63) |
 | `notater-fane.js` | NOTATER — fanen i Mine lister (v7.63) |
 | `oppslag.js` | MINE LISTER — oppslaget: navn og tilgjengelighet for én adresse |
+| `oving-modell.js` | ØV PÅ LISTA — modellen (v7.64, trinn 5 i git ignore/egne-lister-plan.md) |
+| `oving.js` | ØV PÅ LISTA — vinduet (v7.64) |
 | `sett-og-hort.js` | SETT OG HØRT — fanen i Mine lister, og «Hva mangler jeg?» (v7.62) |
 | `vindu.js` | MINE LISTER — byggeklossene vinduene deler (v7.62, lå i mine-lister.js) |
 

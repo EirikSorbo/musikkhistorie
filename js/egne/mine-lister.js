@@ -6,7 +6,8 @@
 //  Oversikten har tre faner: listene, «Sett og hørt» (v7.62, tegnes av
 //  js/egne/sett-og-hort.js) og «Notater» (v7.63, js/egne/notater-fane.js).
 //  Nederst står sikkerhetskopien og «Slett alt» for alle tre, siden alt bare
-//  ligger i nettleseren (js/egne/egne-lager.js).
+//  ligger i nettleseren (js/egne/egne-lager.js). «Øv» på en liste åpner
+//  øvingsvinduet (v7.64, js/egne/oving.js).
 //
 //  En post vises med navnet kortet har nå. Er kortet skjult, slettet eller
 //  omdøpt, står navnet som ble lagret, og «ikke tilgjengelig nå».
@@ -27,6 +28,8 @@ import {
 import { kopiTekst, kopiFilnavn, lesKopi } from "./egne-kopi.js";
 import { flettHistorikk, harHistorikk } from "./historikk-modell.js";
 import { flettNotater, harNotater } from "./notat-modell.js";
+import { flettOving, harOving } from "./oving-modell.js";
+import { apneOving, kanOves, ovingSynlig } from "./oving.js";
 import { initHistorikk } from "./historikk.js";
 import { initNotater } from "./notat.js";
 import { tegnNotater } from "./notater-fane.js";
@@ -35,8 +38,8 @@ import { slaaOpp, navnFor, postNavn, lytt, apnePost } from "./oppslag.js";
 import { byggVindu, erApen, typeOgNavn } from "./vindu.js";
 import { listeLenke, erListeLenke, lesListeLenke } from "./egne-lenke.js";
 import {
-  lesLister, endreLister, lesHistorikk, endreHistorikk, lesNotater, endreNotater, slettAlt, kanLagre, lyttPaaAndreFaner,
-  LISTER_HENDELSE, HISTORIKK_HENDELSE, NOTAT_HENDELSE,
+  lesLister, endreLister, lesHistorikk, endreHistorikk, lesNotater, endreNotater, lesOving, endreOving, slettAlt, kanLagre, lyttPaaAndreFaner,
+  LISTER_HENDELSE, HISTORIKK_HENDELSE, NOTAT_HENDELSE, OVING_HENDELSE,
 } from "./egne-lager.js";
 import { initListeKnapp, nyListe, ulagret } from "./liste-knapp.js";
 import { modalOpen, modalClose, kobleFanePiler, sporTekst, bekreft, melding, delLenke } from "../ui/ui-modal.js";
@@ -128,9 +131,9 @@ function tegnOversikt() {
   const tekst = document.getElementById("ml-lagring-tekst");
   tekst.classList.toggle("ml-advarsel", !kan);
   tekst.textContent = kan
-    ? "Listene, notatene og det du har sett og hørt, er bare lagret i denne nettleseren. Det kan forsvinne hvis du sletter nettleserdata, eller hvis du bruker Safari og det går mer enn sju dager mellom besøkene. Ta en kopi av det du vil beholde."
+    ? "Alt i Mine lister er bare lagret i denne nettleseren. Det kan forsvinne hvis du sletter nettleserdata, eller hvis du bruker Safari og det går mer enn sju dager mellom besøkene. Ta en kopi av det du vil beholde."
     : "Nettleseren lagrer ikke det du gjør her. Det forsvinner når du lukker siden. Ta en kopi hvis du vil beholde det.";
-  const tomt = !lister.length && !harHistorikk(lesHistorikk()) && !harNotater(lesNotater());
+  const tomt = !lister.length && !harHistorikk(lesHistorikk()) && !harNotater(lesNotater()) && !harOving(lesOving());
   for (const v of ["kopi", "slett-alt"]) document.querySelector(`#${OVERSIKT_ID} [data-ml="${v}"]`).disabled = tomt;
 }
 
@@ -142,7 +145,7 @@ export function apneMineLister() {
 
 // --- Kopien -----------------------------------------------------------------
 
-// `resten`: historikken og notatene, bare i kopien av alt.
+// `resten`: historikken, notatene og svarene fra øvingen, bare i kopien av alt.
 function lastNed(data, filnavn, resten = {}) {
   const url = URL.createObjectURL(new Blob([kopiTekst(data, resten)], { type: "application/json" }));
   const a = document.createElement("a");
@@ -154,7 +157,7 @@ function lastNed(data, filnavn, resten = {}) {
   setTimeout(() => URL.revokeObjectURL(url), 10000);
 }
 
-const taKopi = () => lastNed(lesLister(), kopiFilnavn(), { historikk: lesHistorikk(), notater: lesNotater() });
+const taKopi = () => lastNed(lesLister(), kopiFilnavn(), { historikk: lesHistorikk(), notater: lesNotater(), oving: lesOving() });
 
 async function hentKopi(fil) {
   let tekst = "";
@@ -167,6 +170,8 @@ async function hentKopi(fil) {
   if (harHistorikk(kopi.historikk)) endreHistorikk((d) => { const f = flettHistorikk(d, kopi.historikk); h = f.nye; return f.data; });
   let n = null;
   if (harNotater(kopi.notater)) endreNotater((d) => { n = flettNotater(d, kopi.notater); return n.nye + n.oppdatert ? n.data : d; });
+  let o = 0;
+  if (harOving(kopi.oving)) endreOving((d) => { const f = flettOving(d, kopi.oving); o = f.nye; return o ? f.data : d; });
   if (r.utenPlass) { melding(`${r.utenPlass} av listene fikk ikke plass. Slett noen lister og hent kopien igjen.`); return; }
   if (n?.utenPlass) { melding(`${n.utenPlass} av notatene fikk ikke plass. Slett noen notater og hent kopien igjen.`); return; }
   const deler = [];
@@ -175,11 +180,12 @@ async function hentKopi(fil) {
   if (n?.nye) deler.push(`${n.nye} ${n.nye === 1 ? "notat" : "notater"} hentet`);
   if (n?.oppdatert) deler.push(`${n.oppdatert} ${n.oppdatert === 1 ? "notat" : "notater"} oppdatert`);
   if (h) deler.push(`${h} ${h === 1 ? "ny" : "nye"} i Sett og hørt`);
+  if (o) deler.push(`${o} svar fra øvingen`);
   kvitter(deler.join(", ") || "Alt i kopien fantes fra før");
 }
 
 async function sporSlettAlt() {
-  const ok = await bekreft("Alle listene og notatene dine, og alt du har sett og hørt, blir slettet fra denne nettleseren. Det kan ikke angres. Har du en kopi, kan du hente det tilbake fra den.",
+  const ok = await bekreft("Alle listene, notatene og svarene fra øvingen, og det du har sett og hørt, blir slettet fra denne nettleseren. Det kan ikke angres. Har du en kopi, kan du hente det tilbake fra den.",
     { tittel: "Slette alt?", ja: "Slett alt", farlig: true });
   if (!ok) return;
   slettAlt();
@@ -205,6 +211,7 @@ function listevindu() {
       <p class="ml-ingress" id="ml-tall"></p>
       <div class="ml-knapperad">
         <button type="button" class="btn small primary" data-ml="spill">Spill av</button>
+        <button type="button" class="btn small ghost" data-ml="ov">Øv</button>
         <button type="button" class="btn small ghost" data-ml="skriv">Skriv ut</button>
         <button type="button" class="btn small ghost" data-ml="del">Del</button>
       </div>
@@ -220,6 +227,7 @@ function listevindu() {
     const vis = b.closest("[data-post]")?.dataset.post;
     const valg = b.dataset.ml;
     if (valg === "spill") apneYtKoe((liste()?.poster || []).map(lytt).filter(Boolean));
+    else if (valg === "ov") apneOving(liste()?.navn || "", liste()?.poster || []);
     else if (valg === "skriv") skrivUt();
     else if (valg === "del") del();
     else if (valg === "navn") sporNavn();
@@ -264,6 +272,7 @@ function tegnListe() {
   m.querySelector("#ml-tall").textContent = tallTekst(l);
   const vis = (valg, paa) => { m.querySelector(`[data-ml="${valg}"]`).hidden = !paa; };
   vis("spill", l.poster.some(lytt));
+  vis("ov", ovingSynlig() && kanOves(l.poster).length);
   vis("skriv", l.poster.length && (!erStudentRolle() || !SKJUL_I_STUDENTVISNING.utskrift));
   vis("del", l.poster.length);
   const rader = l.poster.map((p, i) => postHtml(p, i, l.poster.length));
@@ -517,6 +526,7 @@ export function initMineLister() {
   document.addEventListener(LISTER_HENDELSE, mineListerTikk);
   document.addEventListener(HISTORIKK_HENDELSE, mineListerTikk);
   document.addEventListener(NOTAT_HENDELSE, mineListerTikk);
+  document.addEventListener(OVING_HENDELSE, mineListerTikk);
   document.addEventListener("pensum:synlighet", mineListerTikk);
   document.addEventListener("click", (e) => {
     const b = e.target.closest?.("[data-lagre-time]");
