@@ -3,7 +3,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { nyDuell, lesDuell, duellSporsmal, poengFor, lesetid, tilstand, skalStarte } from "../../js/quiz/duell-modell.js";
-import { lesQuiz } from "../../js/quiz/quiz-modell.js";
+import { lesQuiz, soloSporsmal, tilRazzia } from "../../js/quiz/quiz-modell.js";
+import { nyttSpill, synlig, poengFor as razziaPoeng } from "../../js/quiz/spill-modell.js";
+import { nyRunde, svarPaa, videre, poeng } from "../../js/quiz/solo-modell.js";
 
 const uendret = () => 0.999999;
 const QUIZ = {
@@ -32,6 +34,28 @@ test("spørsmålene pakkes med det duellen trenger, og leses tilbake", () => {
 
 test("et rom med noe annet enn en quiz avvises", () => {
   for (const x of [undefined, "", "{}", "[]", '{"sporsmal":[]}', '{"sporsmal":[{"type":"single","question":"Q","answers":["a","b"],"solutions":[7]}]}', '{"sporsmal":[{"type":"estimation","question":"Q","solutions":[1],"options":{"min":5,"max":5}}]}']) assert.equal(lesDuell(x), null, String(x));
+});
+
+test("samme quiz, med alle spørsmålstypene, virker i timen, alene, i duell og i Razzia", () => {
+  const n = QUIZ.sporsmal.length;
+  const riktig = (q) => (q.type === "single" ? [q.solutions[0]] : q.solutions);
+  // I timen: et riktig svar med en gang gir 1000 på alle.
+  const spill = { ...nyttSpill(QUIZ, { kode: "123456" }), fase: "spm" };
+  spill.sporsmal.forEach((q, nr) => {
+    spill.start[nr] = 1000; spill.nr = nr;
+    assert.equal(synlig(spill).fasit, undefined);
+    assert.equal(razziaPoeng(spill, nr, { [`q${nr}`]: { x: { v: riktig(q).join(","), t: 1000 } } }, 1).x.poeng, 1000);
+  });
+  // Alene.
+  let r = nyRunde(QUIZ, soloSporsmal(QUIZ));
+  for (const q of r.sporsmal) r = videre(svarPaa(r, q.type === "estimation" ? { tekst: "1954" } : { valg: riktig(q) }));
+  assert.equal(poeng(r), n);
+  // I duell.
+  const d = lesDuell(JSON.stringify(nyDuell(QUIZ)));
+  assert.equal(d.sporsmal.length, n);
+  for (const q of d.sporsmal) assert.deepEqual(poengFor(q, [s(q.solutions[0]), null], 20), [1000, 0]);
+  // Til Razzia.
+  assert.equal(tilRazzia(QUIZ).questions.length, n);
 });
 
 test("lyd og video er ikke med, bilder på nett er", () => {
