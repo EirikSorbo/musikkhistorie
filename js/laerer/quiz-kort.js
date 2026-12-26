@@ -107,8 +107,10 @@ function heleHtml() {
       ${avvik ? ` Kontrollen fant noe på ${avvik} av dem.` : ""}
       ${solo < n ? ` Solo og duell hopper over ${entall(n - solo, "spørsmål", "spørsmål")} med egne filer.` : ""}</p>
     <div class="ml-knapperad qz-knapper">
+      ${klar ? `<button type="button" class="btn small primary" data-qk="spill">Spill i timen</button>` : ""}
       ${klar ? "" : `<button type="button" class="btn small primary" data-qk="sjekk">${sjekket ? "Fortsett sjekken" : "Sjekk spørsmålene"}</button>
       <button type="button" class="btn small" data-qk="kontroll">Kontroller med KI</button>`}
+      ${klar ? "" : `<button type="button" class="btn small" data-qk="spill">Spill i timen</button>`}
       <button type="button" class="btn small" data-qk="razzia">Last ned til Razzia</button>
       <button type="button" class="btn small ghost" data-qk="info">Navn og sjanger</button>
       <button type="button" class="btn small ghost" data-qk="ny">Nytt spørsmål</button>
@@ -344,6 +346,10 @@ const HANDLINGER = {
   "les-kontroll": lesKontrollen,
   ny: nyttSporsmal,
   slett: slettQuiz,
+  // Spillvinduet hentes først her (js/quiz/quiz-spill.js): det laster Realtime Database.
+  async spill() {
+    try { (await import("../quiz/quiz-spill.js")).apneSpill(JSON.parse(JSON.stringify(quiz))); } catch (err) { melding(`Spillet lot seg ikke starte (${err?.message || err}).`); }
+  },
   async razzia() { await tilRazziaFiler([quiz]); kvitter("Fila ligger i Nedlastinger"); },
   async alle() {
     if (!(await bekreft("Quizen blir klar uten at spørsmålene er sett på ett for ett.", { tittel: "Godkjenne alle spørsmålene?", ja: "Godkjenn alle" }))) return;

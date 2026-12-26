@@ -21,6 +21,7 @@ import { writeFileSync, mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 import { såFrø, rydd, skrivDok, INNHOLD, ARTISTER } from "./frø.mjs";
 import { leggQuiz, FIL } from "./quiz-frø.mjs";
+import { klargjorSpill, mobil } from "./spillrom.mjs";
 import { falskYouTube } from "./falsk-youtube.mjs";
 import { forbered, apne, loggInnSomLaerer } from "./hjelp.mjs";
 
@@ -324,6 +325,42 @@ test("quizene: lista, oppdraget, importen, quizen, sjekken og skjemaet", async (
   await sjekk(page, testInfo, "Sjekken", { inkluder: "#modal-quiz" });
   await page.locator("[data-qk-rett]").click();
   await sjekk(page, testInfo, "Skjemaet for spørsmålet", { inkluder: "#modal-quiz" });
+});
+
+test("quiz i timen: oppsettet, koden, spørsmålet, fasiten, resultatet og mobilen", async ({ page, browser }, testInfo) => {
+  test.setTimeout(90_000);
+  await klargjorSpill();
+  await forbered(page, { rolle: null });
+  await leggQuiz("qspill11", { ...FIL, questions: [FIL.questions[0], FIL.questions[2]].map((q) => ({ ...q, cooldown: 3 })) }, { sjekket: true });
+  await loggInnSomLaerer(page);
+  await page.locator("#btn-t-inn-quizer").click();
+  await page.locator('[data-qz-apne="qspill11"]').click();
+  await page.locator('[data-qk="spill"]').click();
+  const V = "#modal-quiz-spill";
+  await sjekk(page, testInfo, "Quizoppsettet", { inkluder: V });
+  await page.locator(`${V} [data-qp="start"]`).click();
+  const kode = (await page.locator(".qp-kode").textContent()).replace(/\s/g, "");
+  const tom = await mobil(browser, kode, null);
+  await sjekk(tom, testInfo, "Mobilen: bli med");
+  const m = await mobil(browser, kode, "Kari");
+  await sjekk(m, testInfo, "Mobilen: venter");
+  await sjekk(page, testInfo, "Quizkoden", { inkluder: V });
+  await page.locator(`${V} [data-qp="neste"]`).click();
+  await expect(m.locator("[data-qm-svar]")).toHaveCount(4);
+  await sjekk(m, testInfo, "Mobilen: spørsmålet");
+  await sjekk(page, testInfo, "Quizspørsmålet", { inkluder: V });
+  await m.locator("[data-qm-svar]", { hasText: "Muddy" }).click();
+  await expect(m.locator(".qm-dom")).toHaveText("Riktig");
+  await sjekk(m, testInfo, "Mobilen: fasiten");
+  await sjekk(page, testInfo, "Quizfasiten", { inkluder: V });
+  await page.locator(`${V} [data-qp="neste"]`).click();
+  await expect(m.locator("#qm-tall")).toBeVisible();
+  await sjekk(m, testInfo, "Mobilen: tallsvaret");
+  await m.locator('[data-qm="send"]').click();
+  await expect(page.locator(".qp-riktigtall")).toBeVisible();
+  await page.locator(`${V} [data-qp="neste"]`).click();
+  await expect(page.locator(".qp-pall")).toBeVisible();
+  await sjekk(page, testInfo, "Quizresultatet", { inkluder: V });
 });
 
 test("kontrasten i alle dagsfargene", async ({ page }, testInfo) => {

@@ -89,6 +89,11 @@ export async function lagre(quizer) {
   return klare.map(kopi);
 }
 
+// Spillet som pågår i denne fanen (js/quiz/quiz-spill.js). Nøkkelen bor her, så
+// siden kan se etter det uten å laste spillvinduet.
+export const PAGAR = "pensum-quiz-spill";
+export const quizPagar = () => { try { return !!sessionStorage.getItem(PAGAR); } catch { return false; } };
+
 export async function slett(id) {
   await skrivQuizer([{ id, post: null }]);
   lest.delete(id);

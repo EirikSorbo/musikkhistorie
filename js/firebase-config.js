@@ -9,6 +9,8 @@ export const firebaseConfig = {
   apiKey: "AIzaSyAmV83wiZdNlLg70hmxNFLouWGgfTq_OF0",
   authDomain: "musikkhistorie-fb43d.firebaseapp.com",
   projectId: "musikkhistorie-fb43d",
+  // Realtime Database, bare for quizen i timen (js/quiz/spill-lager.js).
+  databaseURL: "https://musikkhistorie-fb43d-default-rtdb.europe-west1.firebasedatabase.app",
   storageBucket: "musikkhistorie-fb43d.firebasestorage.app",
   messagingSenderId: "928123603712",
   appId: "1:928123603712:web:cd283499d4139bad7641e5",

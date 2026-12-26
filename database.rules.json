@@ -1,0 +1,135 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "spill": {
+      ".read": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true && auth.token.email === 'eirik.sorbo@gmail.com'",
+      ".write": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true && auth.token.email === 'eirik.sorbo@gmail.com'",
+      "$kode": {
+        "visning": {
+          ".read": true
+        },
+        "stilling": {
+          "$id": {
+            ".read": "$id.length >= 16"
+          }
+        },
+        "spillere": {
+          "$id": {
+            ".read": "$id.length >= 16",
+            ".write": "!data.exists() && newData.exists() && root.child('spill/' + $kode + '/visning/fase').val() != null && root.child('spill/' + $kode + '/visning/fase').val() !== 'slutt' && root.child('spill/' + $kode + '/visning/stengt').val() !== true",
+            ".validate": "$id.matches(/^[A-Za-z0-9_-]{16,40}$/) && newData.hasChildren(['n', 't'])",
+            "n": {
+              ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 40"
+            },
+            "t": {
+              ".validate": "newData.val() === now"
+            },
+            "$annet": {
+              ".validate": false
+            }
+          }
+        },
+        "svar": {
+          "$n": {
+            "$id": {
+              ".read": "$id.length >= 16",
+              ".write": "!data.exists() && newData.exists() && root.child('spill/' + $kode + '/spillere/' + $id).exists() && root.child('spill/' + $kode + '/visning/fase').val() === 'spm' && root.child('spill/' + $kode + '/visning/n').val() === $n && root.child('spill/' + $kode + '/visning/start').val() <= now + 500 && (root.child('spill/' + $kode + '/visning/slutt').val() === 0 || now <= root.child('spill/' + $kode + '/visning/slutt').val() + 1500)",
+              ".validate": "newData.hasChildren(['v', 't'])",
+              "v": {
+                ".validate": "newData.isString() && newData.val().matches(/^-?[0-9][0-9.,]{0,30}$/)"
+              },
+              "t": {
+                ".validate": "newData.val() === now"
+              },
+              "$annet": {
+                ".validate": false
+              }
+            }
+          }
+        }
+      }
+    },
+    "duell": {
+      ".read": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true && auth.token.email === 'eirik.sorbo@gmail.com'",
+      ".write": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true && auth.token.email === 'eirik.sorbo@gmail.com'",
+      "$kode": {
+        ".read": "$kode.matches(/^[1-9][0-9]{5}$/)",
+        ".write": "!data.exists() || data.child('oppsett/laget').val() < now - 21600000 || (!newData.exists() && data.child('slutt').exists())",
+        ".validate": "$kode.matches(/^[1-9][0-9]{5}$/) && newData.hasChildren(['oppsett', 'spillere'])",
+        "oppsett": {
+          ".validate": "newData.hasChildren(['quiz', 'tid', 'laget'])",
+          "quiz": {
+            ".validate": "newData.isString() && newData.val().length <= 60000"
+          },
+          "tid": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 120"
+          },
+          "laget": {
+            ".validate": "newData.val() === now || newData.val() === data.val()"
+          },
+          "$annet": {
+            ".validate": false
+          }
+        },
+        "spillere": {
+          "$hvem": {
+            ".write": "!data.exists() && newData.exists() && root.child('duell/' + $kode + '/oppsett').exists() && !root.child('duell/' + $kode + '/slutt').exists()",
+            ".validate": "($hvem === 'a' || $hvem === 'b') && newData.hasChildren(['n', 't'])",
+            "n": {
+              ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 40"
+            },
+            "t": {
+              ".validate": "newData.val() === now || newData.val() === data.val()"
+            },
+            "$annet": {
+              ".validate": false
+            }
+          }
+        },
+        "start": {
+          "$n": {
+            ".write": "!data.exists() && newData.exists() && root.child('duell/' + $kode + '/spillere/b').exists()",
+            ".validate": "$n.matches(/^q[0-9]{1,2}$/) && newData.isNumber() && newData.val() >= now - 1000 && newData.val() <= now + 15000"
+          }
+        },
+        "svar": {
+          "$n": {
+            "$hvem": {
+              ".write": "!data.exists() && newData.exists() && root.child('duell/' + $kode + '/spillere/' + $hvem).exists() && root.child('duell/' + $kode + '/start/' + $n).val() <= now + 500 && (root.child('duell/' + $kode + '/oppsett/tid').val() === 0 || now <= root.child('duell/' + $kode + '/start/' + $n).val() + root.child('duell/' + $kode + '/oppsett/tid').val() * 1000 + 1500)",
+              ".validate": "($hvem === 'a' || $hvem === 'b') && newData.hasChildren(['v', 't'])",
+              "v": {
+                ".validate": "newData.isString() && newData.val().matches(/^-?[0-9][0-9.,]{0,30}$/)"
+              },
+              "t": {
+                ".validate": "newData.val() === now"
+              },
+              "$annet": {
+                ".validate": false
+              }
+            }
+          }
+        },
+        "klar": {
+          "$n": {
+            "$hvem": {
+              ".write": "!data.exists() && newData.exists() && root.child('duell/' + $kode + '/spillere/' + $hvem).exists()",
+              ".validate": "$n.matches(/^q[0-9]{1,2}$/) && newData.val() === true"
+            }
+          }
+        },
+        "slutt": {
+          ".write": "!data.exists() && newData.exists() && root.child('duell/' + $kode + '/oppsett').exists()",
+          ".validate": "newData.val() === 'ferdig' || newData.val() === 'a' || newData.val() === 'b'"
+        },
+        "neste": {
+          ".write": "!data.exists() && newData.exists() && root.child('duell/' + $kode + '/oppsett').exists()",
+          ".validate": "newData.isString() && newData.val().matches(/^[1-9][0-9]{5}$/)"
+        },
+        "$annet": {
+          ".validate": false
+        }
+      }
+    }
+  }
+}

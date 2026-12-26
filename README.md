@@ -127,6 +127,12 @@ Ingen innlogging for studentene – de åpner bare lenken og bidrar.
   (`historieapp`) Razzia hopper over, så én quiz virker i alle formene. Lagres i
   samlingen `quizer`, ett dokument per quiz og ett med oversikten. Koden ligger
   i `js/quiz/` (modellen og lagringen) og `js/laerer/quiz-*.js` (vinduene).
+- **Quiz i timen** (v7.66): «Spill i timen» på en quiz viser en kode og en
+  QR-kode på lerretet, og studentene blir med på `quiz.html` med et kallenavn.
+  Poengreglene er Razzias (`js/quiz/razzia-poeng.js`, MIT). Spillet går gjennom
+  Realtime Database (`js/quiz/spill-lager.js`, reglene i `database.rules.json`),
+  uten innlogging på mobilene. Fasiten sendes først når tiden er ute, og navn og
+  svar slettes når runden er over. «Med håndsopprekning» virker uten nett.
 - **Sanntid**: alle ser endringer umiddelbart (Firebase Firestore).
 - **Lærermodus** (Google-innlogging): Skrivebord med arbeidsflyt-innboks og
   sjekk-fremdrift per innholdskategori, Oversikt over pensumets form og hull,
@@ -147,6 +153,7 @@ student.html          Studentside: foreslå artist
 teacher.html          Lærerside (Google-innlogging): Skrivebord, Oversikt, admin
 tre.html              Slektstre-siden (bundlede bånd)
 utskrift.html         Utskrift: studentens eget hefte av valgte kort (PDF via nettleseren)
+quiz.html             Mobilen i quizen i timen: kode og kallenavn, uten klassekode og pensum
 css/styles.css        Styling; HELE utseendet styres av variablene i :root øverst (se «Design»)
 css/utskrift.css      Heftet på skjerm og papir (@page, sidebrytinger)
 js/                   Modulene, i mapper etter område (alle filene: MODULKART.md)
@@ -167,6 +174,7 @@ tests/                Enhetstester (node --test), regeltester og nettlesertester
 tools/                check-imports, find-stale-refs, importkart, modulkart,
                       check-versjon, seed-genealogy, build-genealogy-doc, dump-genre-fixture
 firestore.rules       Sikkerhetsregler for databasen
+database.rules.json   Regler for Realtime Database (bare quizen i timen)
 bump.sh               Setter ?v=…, importkartet og modulkartet fra js/version.js
 ```
 
@@ -258,6 +266,9 @@ og at hver farge har minst 4,5:1 mot hvitt.
 8. Legg inn sikkerhetsreglene: **Firestore → Rules**, lim inn innholdet fra
    `firestore.rules`, og trykk **Publish**. VIKTIG: gjenta dette hver gang
    `firestore.rules` endres i repoet — fila og konsollen må være i synk.
+   Quizen i timen (v7.66) bruker i tillegg **Realtime Database**: opprett den i
+   konsollen med plasseringen Belgia (europe-west1), og lim inn
+   `database.rules.json` under Rules. Adressen står i `js/firebase-config.js`.
 9. Når appen ligger på en nettadresse (f.eks. GitHub Pages eller et eget
    domene), legg domenet til under **Authentication → Settings → Authorized
    domains** (f.eks. `historieappen.no`). `localhost` er godkjent fra før.

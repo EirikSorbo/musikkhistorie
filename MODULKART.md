@@ -5,7 +5,7 @@ Kartet lages av `tools/modulkart.js` og skal ikke redigeres for hånd: endre inn
 i fila og kjør `./bump.sh` (eller `node tools/modulkart.js`). Pre-push-kroken og GitHub
 stopper et kart som ikke stemmer med filene.
 
-161 filer i 13 mapper.
+167 filer i 13 mapper.
 
 | Mappe | Innhold | Filer |
 |---|---|---|
@@ -17,7 +17,7 @@ stopper et kart som ikke stemmer med filene.
 | `js/forslag/` | Endringsforslag | 3 |
 | `js/utskrift/` | Utskrift | 2 |
 | `js/egne/` | Mine lister | 16 |
-| `js/quiz/` | Quizene | 4 |
+| `js/quiz/` | Quizene | 10 |
 | `js/ui/` | Byggeklosser for skjermen | 18 |
 | `js/data/` | Data | 17 |
 | `js/felles/` | Felles hjelpere | 18 |
@@ -202,6 +202,12 @@ Filformatet og spørsmålene, oppdragene til KI-en, lista og lagringen. Vinduene
 | `quiz-liste.js` | QUIZ-LISTA — oversikten som er lest, uten Firebase (v7.65) |
 | `quiz-modell.js` | QUIZ — formatet, kontrollen og eksporten (v7.65) |
 | `quiz-oppdrag.js` | QUIZ — oppdragene til KI-en (v7.65) |
+| `quiz-spill.js` | QUIZ — Razzia i timen: lærerens vindu og det som vises på lerretet (v7.66) |
+| `quiz-spiller.js` | QUIZ — mobilen: quiz.html (v7.66) |
+| `razzia-poeng.js` | QUIZ — poengreglene fra Razzia (v7.66) |
+| `spill-lager.js` | QUIZ — forbindelsen mellom lærerens vindu og mobilene (v7.66) |
+| `spill-modell.js` | QUIZ — spillet i timen: fasene, det mobilene får se, og stillingen (v7.66) |
+| `svarmerke.js` | QUIZ — merket foran hvert svar: farge, form og bokstav (v7.66) |
 
 ## `js/ui/` Byggeklosser for skjermen
 

@@ -27,3 +27,4 @@ firebase-debug.log
 # de inneholder et miljødump og skal aldri inn.
 firestore-debug*.log
 firebase-debug*.log
+database-debug*.log

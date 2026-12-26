@@ -56,7 +56,7 @@ import { initNotater, redigerNotatForKort } from "./visning/pres-notater.js";
 import { startSlides } from "./visning/slides.js";
 import { openSlides } from "./laerer/teacher-slides.js";
 import { openQuizer, quizKnapp } from "./laerer/teacher-quiz.js";
-import { startQuizer } from "./quiz/quiz-lager.js";
+import { startQuizer, quizPagar } from "./quiz/quiz-lager.js";
 import { onQuizerEndret } from "./quiz/quiz-liste.js";
 import { refreshSjangerInfo } from "./sjangre/genealogy.js";
 import { initYtSpiller } from "./ui/yt-spiller.js";
@@ -445,6 +445,8 @@ function startAppInner() {
   startQuizer();
   // Et sjangerkort som sto åpent før oversikten var lest, får knappen nå.
   onQuizerEndret(() => refreshSjangerInfo());
+  // Ble siden lastet på nytt midt i en quiz, fortsetter den (v7.66).
+  if (quizPagar()) void import("./quiz/quiz-spill.js").then((m) => m.gjenopptaSpill());
   subscribePendingEdits((edits) => {
     state.pendingEdits = gjestOkt ? edits.map(skjulStudentdata) : edits;
     renderPendingEditsList(); refreshDesk();
