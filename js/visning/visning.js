@@ -55,6 +55,7 @@ import { SKJUL_I_STUDENTVISNING, SKJUL_I_HUBEN } from "../felles/feature-flags.j
 import { apneMaal } from "../utforsk/explore-apne.js";
 import { slider, onSlidesEndret } from "./slides-liste.js";
 import { startSlides } from "./slides.js";
+import { quizPoster, onQuizerEndret } from "../quiz/quiz-liste.js";
 import { lagreSomTime } from "./lagre-time.js";
 import { grupperPlaner, gruppeNavn, planTelling, referanseFor } from "./gjennomgang-modell.js";
 import { apneGjennomgang, gjennomgangTikk } from "./gjennomgang.js";
@@ -669,9 +670,9 @@ let kladdIndeks = null;
 let kladdAvtrykk = "";
 
 function kladdIndeksNaa() {
-  const s = { ...getState(), slides: slider() };   // slidene (v7.06): tom liste utenfor en lærerøkt
+  const s = { ...getState(), slides: slider(), quizer: quizPoster() };   // tomme lister utenfor en lærerøkt
   const avtrykk = [
-    s.slides.map((x) => `${x.id}@${x.oppdatert}`).join(","),
+    [...s.slides, ...s.quizer].map((x) => `${x.id}@${x.oppdatert}`).join(","),
     (s.artists || []).length, Object.keys(s.genreDescs || {}).length, (s.techItems || []).length,
     Object.keys(s.decadeDescs || {}).length, Object.keys(s.content || {}).length,
     Object.keys(s.edgeDescs || {}).length, !!s.isTeacher,
@@ -1037,6 +1038,7 @@ export function initVisning() {
   onAuthChange((user) => {
     erLaerer = erLaererBruker(user);
     if (erLaerer) abonnerPaminnelser();
+    if (erLaerer) void import("../quiz/quiz-lager.js").then((m) => m.startQuizer());
     visningTikk();
   });
   // Slidene (v7.29): søket og redigeringen av kjøreplanene skal finne dem på
@@ -1046,6 +1048,7 @@ export function initVisning() {
   startSlides();
   // Lander slidene etter at læreren har skrevet i søkefeltet, kommer de med.
   onSlidesEndret(() => tegnKladdSok());
+  onQuizerEndret(() => { tegnKladdSok(); visningTikk(); });
   // Sikkerhetskopiene av visningene (v7.15): lista og spørsmålet om dem.
   startKopivakt({ unntatt: aktivOkt });
   vedKopiEndring(() => visningTikk());

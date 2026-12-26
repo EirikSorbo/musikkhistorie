@@ -1,7 +1,9 @@
 // ============================================================================
 //  QUIZ — spillet i timen: fasene, det mobilene får se, og stillingen (v7.66)
 // ----------------------------------------------------------------------------
-//  Ren modul. Et spill går gjennom fasene lobby → (spm → fasit) × n → slutt.
+//  Ren modul. Et spill går gjennom fasene lobby → (spm → fasit) × n → slutt. Har
+//  spørsmålet en YouTube-video, kommer fasen «medie» først: spørsmålet vises, og
+//  tiden går først når læreren viser svarene.
 //  Læreren har hele spillet i sitt eget vindu. Mobilene får bare det synlig()
 //  gir, og der kommer fasiten først i fasen «fasit».
 //
@@ -13,6 +15,7 @@
 // ============================================================================
 
 import { stokk, stokkSvar, erLokalMedie } from "./quiz-modell.js";
+import { wikimediaThumb } from "../felles/util.js";
 import { treffgrad, tidspoeng, rekkefolgepoeng, MAKS_POENG } from "./razzia-poeng.js";
 
 export const NAVN_MAKS = 20;
@@ -39,11 +42,16 @@ export function nyttSpill(quiz, { kode = null, fart = true, stokkSporsmal = fals
   };
 }
 
+// Mediet er på lerretet eller i høyttaleren, ikke på mobilen.
+const medieIRommet = (m) => (!m || (m.type === "image" && !erLokalMedie(m)) ? "" : { image: "bilde", audio: "lyd", video: "video" }[m.type] || "");
+
 // Det mobilene får se. Fasiten er med bare når fasen er «fasit».
 export function synlig(spill) {
   const felles = { fase: spill.fase, tittel: spill.tittel, antall: spill.sporsmal.length, stengt: !!spill.stengt };
   const q = spill.sporsmal[spill.nr];
-  if (!q || !["spm", "fasit"].includes(spill.fase)) return felles;
+  if (!q || !["medie", "spm", "fasit"].includes(spill.fase)) return felles;
+  const medie = medieIRommet(q.media);
+  if (spill.fase === "medie") return { ...felles, n: nokkelFor(spill.nr), nr: spill.nr, type: q.type, q: q.question, medie };
   const ut = {
     ...felles, n: nokkelFor(spill.nr), nr: spill.nr, type: q.type, q: q.question, svar: q.answers,
     start: spill.start[spill.nr], slutt: spill.slutt,
@@ -51,7 +59,8 @@ export function synlig(spill) {
   if (q.type === "estimation") {
     Object.assign(ut, { min: q.options.min, max: q.options.max, steg: q.options.step || 1, enhet: q.enhet || "" });
   }
-  if (q.media?.type === "image" && !erLokalMedie(q.media)) ut.bilde = q.media.url;
+  if (q.media?.type === "image" && !erLokalMedie(q.media)) ut.bilde = wikimediaThumb(q.media.url, 640) || q.media.url;
+  if (medie) ut.medie = medie;
   if (spill.fase === "fasit") Object.assign(ut, { fasit: q.solutions, note: q.note || "" });
   return ut;
 }

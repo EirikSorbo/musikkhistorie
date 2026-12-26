@@ -29,7 +29,7 @@ import { ytMaal } from "./presentasjon-modell.js";
 // Typene i oversikten, i visningsrekkefølge (typene fra søkeindeksen).
 export const GJ_TYPER = [
   "artist", "lytteeksempel", "sjanger", "rot", "undersjanger", "oversikt", "historie",
-  "samfunn", "teknologi", "tech", "hendelse", "plateselskap", "instrument", "kobling", "side", "slide",
+  "samfunn", "teknologi", "tech", "hendelse", "plateselskap", "instrument", "kobling", "side", "slide", "quiz",
 ];
 // Innholdssider som ikke er pensum: bruksveiledningen, KI-erklæringen og
 // lærerhåndboken (i «Om appen» fra v7.42).
@@ -94,7 +94,7 @@ export function dekningsNokkel(vis) {
   if (!m || !m.id) return null;
   switch (m.hva) {
     case "artist": case "tech": case "historie": case "oversikt": case "side":
-    case "instrument": case "plateselskap": case "kobling": case "slide": case "yt":
+    case "instrument": case "plateselskap": case "kobling": case "slide": case "quiz": case "yt":
       return `${m.hva}:${m.id}`;
     case "sjanger": case "galleri":
       return `sjanger:${m.id}`;

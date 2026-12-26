@@ -20,6 +20,7 @@ import { GENEALOGY, GENEALOGY_META_GENRES, edgeExists } from "../sjangre/genre-m
 import { INSTRUMENT_TIMELINE_GROUPS, isVisible } from "../felles/limits.js";
 import { finnSelskapId } from "../felles/plateselskaper.js";
 import { finnSlide, slidesLastet } from "./slides-liste.js";
+import { finnQuizPost, quizerLastet } from "../quiz/quiz-liste.js";
 
 export const TYPE_NAVN = {
   artist: "Artist", sjanger: "Sjanger", undersjanger: "Undersjanger",
@@ -33,7 +34,7 @@ export const TYPE_NAVN = {
   // Lytt heter Spillelister i appen fra v6.31.
   sjangre: "Sjangre", undersjangre: "Undersjangre", artister: "Artister", lytt: "Spillelister",
   plateselskap: "Plateselskap", plateselskaper: "Plateselskaper",
-  slide: "Slide",
+  slide: "Slide", quiz: "Quiz",
 };
 
 export const DOD = "finnes ikke lenger";
@@ -104,6 +105,12 @@ export function stoppEtikett(stopp) {
       const sl = finnSlide(m.id);
       if (sl) return ut(sl.tittel);
       if (slidesLastet()) return ut(m.id, { feil: DOD });
+      return s.isTeacher ? ut("laster …", { laster: true }) : { tekst: type, navn: type };
+    }
+    case "quiz": {
+      const p = finnQuizPost(m.id);
+      if (p) return ut(p.tittel);
+      if (quizerLastet()) return ut(m.id, { feil: DOD });
       return s.isTeacher ? ut("laster …", { laster: true }) : { tekst: type, navn: type };
     }
     // Lytteeksempel (v5.28): slå opp tittelen blant artistenes egne eksempler.

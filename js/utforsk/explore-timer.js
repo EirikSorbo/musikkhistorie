@@ -25,7 +25,7 @@ import { SKJUL_I_STUDENTVISNING } from "../felles/feature-flags.js";
 import { GENEALOGY } from "../sjangre/genre-model.js";
 import { normaliserPlaner, planOversikt, delteTimer, ytMaal } from "../visning/presentasjon-modell.js";
 import { parseVisVerdi } from "../felles/vis-lenke.js";
-import { erSlideVis } from "../visning/slides-modell.js";
+import { erPrivatStopp } from "../visning/private-stopp.js";
 import { opts, getState } from "../data/app-state.js";
 // Ruteren (explore-apne.js) nås gjennom nav: den importerer denne fila
 // (openTime, timeTilgjengelig), så en import tilbake ville gitt en importring.
@@ -113,9 +113,9 @@ export function openTime(planId) {
   modalOpen(modal);
 }
 
-// Kortene studentene ser i en time. Slides (v7.06) er lærerens private sider:
+// Kortene studentene ser i en time. Slidene og quizene er lærerens private:
 // oversikten hopper over dem (planOversikt), og tallet skal stemme med den.
-export const antallKort = (plan) => (plan.stopp || []).filter((st) => !erSlideVis(st.vis)).length;
+export const antallKort = (plan) => (plan.stopp || []).filter((st) => !erPrivatStopp(st.vis)).length;
 
 // Radene i kortet bak Visning-ikonet (v7.49), nyeste time først. Hver rad
 // er en lenke til `lenke(time)`, gjennomgangen av timen. `knapp(time)` (v7.61)

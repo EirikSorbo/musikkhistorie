@@ -14,6 +14,9 @@
 //  siden lastes på nytt (gjenopptaSpill). Når runden er over, slettes navnene og
 //  svarene. Igjen står bare hvor mange som svarte riktig på hvert spørsmål.
 //
+//  I visningen er quizen et stopp (quiz:<id>). Vinduet har da adressen sin, men
+//  lerretet viser en kopi av det (data-kopi) og kjører ikke spillet selv.
+//
 //  Modulen hentes først når en quiz startes, så resten av appen ikke laster
 //  Realtime Database.
 // ============================================================================
@@ -22,15 +25,21 @@ import {
   nyttSpill, synlig, regnUt, tilMobilene, fordeling, antallSvart, treffPerSporsmal, medTreff,
   nyKode, visKode, TOPP, SLINGRING,
 } from "./spill-modell.js";
-import { antallSjekket, riktigeSvar, erLokalMedie } from "./quiz-modell.js";
+import { antallSjekket, riktigeSvar } from "./quiz-modell.js";
+import {
+  medieAdresse, erYoutube, lokaleFiler, manglendeFiler, kanIkkeVises, leggTilFiler, forhaandslast, startLyd, stoppLyd, veksleLyd, lydTilstand,
+} from "./quiz-medier.js";
 import { ventPaaKontakt, onKontakt, serverNaa, lytt, les, skriv, skrivFlere, slett, kobleFra, TID } from "./spill-lager.js";
-import { hent, lagre, PAGAR } from "./quiz-lager.js";
+import { hent, lagre, feiltekst } from "./quiz-lager.js";
+import { PAGAR, quizPagar } from "./quiz-liste.js";
 import { svarmerke } from "./svarmerke.js";
 import { byggVindu, erApen } from "../egne/vindu.js";
 import { apnePost, slaaOpp } from "../egne/oppslag.js";
 import { modalOpen, modalClose, topOpenModal, askChoice, melding } from "../ui/ui-modal.js";
 import { ICONS } from "../ui/ui-helpers.js";
-import { escapeHtml, safeUrl } from "../felles/util.js";
+import { ytMaal } from "../visning/presentasjon-modell.js";
+import { apneYtSpiller } from "../ui/yt-spiller.js";
+import { escapeHtml } from "../felles/util.js";
 import { VERSION } from "../version.js";
 
 const ID = "modal-quiz-spill";
@@ -59,11 +68,12 @@ function husk() {
 // ----------------------------------------------------------------------------
 
 function oppsettHtml() {
-  const n = quiz.sporsmal.length, usjekket = n - antallSjekket(quiz), lokale = quiz.sporsmal.filter((q) => erLokalMedie(q.media)).length;
+  const n = quiz.sporsmal.length, usjekket = n - antallSjekket(quiz), video = kanIkkeVises(quiz.sporsmal).length;
   return `<form class="qp-oppsett" id="qp-oppsett">
     <p class="qp-om">${n} spørsmål${quiz.brukt ? ", brukt før" : ""}</p>
     ${usjekket ? `<p class="qz-funn">${usjekket === n ? "Ingen av spørsmålene er sjekket." : `${usjekket} av ${n} spørsmål er ikke sjekket.`}</p>` : ""}
-    ${lokale ? `<p class="qz-funn">${lokale === 1 ? "Ett spørsmål har" : `${lokale} spørsmål har`} en fil som ligger på maskinen din. Den vises ikke ennå.</p>` : ""}
+    ${video ? `<p class="qz-funn">${video === 1 ? "Ett spørsmål har" : `${video} spørsmål har`} en videofil som ikke kan vises her. Bare YouTube-videoer virker.</p>` : ""}
+    ${lokaleFiler(quiz.sporsmal).length ? `<div class="qp-filer" id="qp-filer">${filerHtml()}</div>` : ""}
     <fieldset><legend>Slik svarer klassen</legend>
       <label><input type="radio" name="form" value="mobil" checked> <span><b>På mobilen</b><br>Studentene skanner en kode og får poeng</span></label>
       <label><input type="radio" name="form" value="hand"> <span><b>Med håndsopprekning</b><br>Bare spørsmålene og svarene på skjermen</span></label>
@@ -73,6 +83,14 @@ function oppsettHtml() {
       <label><input type="checkbox" name="stokk"> <span>Spørsmålene i tilfeldig rekkefølge</span></label>
     </fieldset>
   </form>`;
+}
+
+// Filene som ligger på lærerens maskin: hva som mangler, og knappen.
+function filerHtml() {
+  const s = (spill || quiz).sporsmal, n = lokaleFiler(s).length, mangler = manglendeFiler(s);
+  const tekst = !mangler.length ? "Filene er klare."
+    : `${n === 1 ? "Ett spørsmål bruker" : `${n} spørsmål bruker`} en fil på maskinen din. ${mangler.length > 4 ? `${mangler.length} filer mangler.` : `Mangler: ${mangler.join(", ")}`}`;
+  return `<p>${escapeHtml(tekst)}</p>${mangler.length ? `<button type="button" class="btn small" data-qp="filer">Velg filene</button>` : ""}`;
 }
 
 function lobbyHtml() {
@@ -89,10 +107,14 @@ function toppHtml(hoyre = "") {
   return `<div class="qp-topp"><span>Spørsmål ${spill.nr + 1} av ${spill.sporsmal.length}</span><span class="qp-hoyre">${hoyre}</span>${spill.kode ? `<span class="qp-kodeliten">Kode ${visKode(spill.kode)}</span>` : ""}</div>`;
 }
 
-function bildeHtml(q) {
-  const url = q.media?.type === "image" && !erLokalMedie(q.media) ? safeUrl(q.media.url) : "";
+const LYDIKON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 010 7M19 6a8.5 8.5 0 010 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+function medieHtml(q) {
+  if (q.media?.type === "audio") return `<p class="qp-lyd">${LYDIKON}Hør etter</p>`;
+  const url = q.media?.type === "image" ? medieAdresse(q.media) : "";
   return url ? `<img class="qp-bilde" src="${escapeHtml(url)}" alt="">` : "";
 }
+
+const mediefaseHtml = () => `${toppHtml()}<h3 class="qp-spm">${escapeHtml(spill.sporsmal[spill.nr].question)}</h3><p class="qp-lyd">${LYDIKON}Se og hør først</p>`;
 
 const tallHtml = (q, tekst) => `<p class="qp-tallfelt">${tekst} <b>${q.options.min}</b> og <b>${q.options.max}</b>${q.enhet ? ` ${escapeHtml(q.enhet)}` : ""}</p>`;
 
@@ -100,17 +122,20 @@ function spmHtml() {
   const q = spill.sporsmal[spill.nr], vist = naa() >= spill.start[spill.nr];
   svarVist = vist;
   const hoyre = spill.kode ? `<span id="qp-svart" role="status">${svartTekst()}</span>` : "";
+  const medie = medieHtml(q);
   return `${toppHtml(hoyre)}
-    <h3 class="qp-spm">${escapeHtml(q.question)}</h3>${bildeHtml(q)}
+    <h3 class="qp-spm">${escapeHtml(q.question)}</h3>
+    <div class="qp-felt${medie.startsWith("<img") ? " med-bilde" : ""}">${medie}<div>
     <div class="qp-klokke" id="qp-klokke"${vist && !spill.slutt ? " hidden" : ""}><span class="qp-spor"><i></i></span><b></b></div>
     ${!vist ? `<p class="qp-klar">Gjør deg klar</p>`
     : q.type === "estimation" ? tallHtml(q, "Gjett et tall mellom")
-    : `<ul class="qp-svar">${q.answers.map((a, i) => `<li>${svarmerke(i)}<span>${escapeHtml(a)}</span></li>`).join("")}</ul>${q.type === "multi" ? `<p class="qp-hint">Flere svar er riktige</p>` : ""}`}`;
+    : `<ul class="qp-svar">${q.answers.map((a, i) => `<li>${svarmerke(i)}<span>${escapeHtml(a)}</span></li>`).join("")}</ul>${q.type === "multi" ? `<p class="qp-hint">Flere svar er riktige</p>` : ""}`}</div></div>`;
 }
 
 function fasitHtml() {
   const q = spill.sporsmal[spill.nr], f = fordeling(spill, spill.nr, svar), kort = q.kort ? slaaOpp(q.kort) : null;
   const stilling = spill.kode ? regnUt(spill, spillere, svar).slice(0, TOPP) : [];
+  const bilde = q.media?.type === "image" ? medieHtml(q) : "";
   const andel = (x) => (f.svart ? x / f.svart : 0);
   const svarene = q.type === "estimation"
     ? `<p class="qp-riktigtall">${escapeHtml(riktigeSvar(q)[0])}</p>${f.tall.length ? tallinje(q, f.tall) : ""}`
@@ -119,11 +144,11 @@ function fasitHtml() {
       return `<li class="${rett ? "rett" : "feil"}">${spill.kode ? `<i class="qp-soyle" style="width:${Math.round(100 * andel(f.antall[i]))}%"></i>` : ""}${svarmerke(i)}<span>${escapeHtml(a)}${rett ? '<span class="sr-only"> (riktig)</span>' : ""}</span>${rett ? ICONS.check : ""}${spill.kode ? `<b>${f.antall[i]}</b>` : ""}</li>`;
     }).join("")}</ul>`;
   return `${toppHtml(spill.kode ? `<span>${f.svart} svarte</span>` : "")}
-    <div class="qp-fasit${stilling.length ? " med-stilling" : ""}"><div>
+    <div class="qp-fasit${stilling.length || bilde ? " med-stilling" : ""}"><div>
       <h3 class="qp-spm">${escapeHtml(q.question)}</h3>${svarene}
       ${q.note ? `<p class="qp-note">${escapeHtml(q.note)}</p>` : ""}
       ${kort?.navn && !kort.borte ? `<p class="qp-kort"><button type="button" class="dv-lenke" data-qp="kort">${escapeHtml(kort.navn)}</button></p>` : ""}
-    </div>${stilling.length ? `<aside><h4>Stillingen</h4>${stillingHtml(stilling)}</aside>` : ""}</div>`;
+    </div>${stilling.length || bilde ? `<aside>${bilde}${stilling.length ? `<h4>Stillingen</h4>${stillingHtml(stilling)}` : ""}</aside>` : ""}</div>`;
 }
 
 // Svarene som prikker på en linje, med fasiten som strek.
@@ -147,17 +172,21 @@ function styringHtml() {
   const k = (handling, tekst, klasse = "") => `<button type="button" class="btn ${klasse}" data-qp="${handling}">${tekst}</button>`;
   if (venter) return `<span class="qp-status">${escapeHtml(venter)}</span>`;
   if (!spill) return k("start", "Start", "primary");
-  const ut = k("avslutt", "Avslutt", "ghost"), nett = spill.kode && !kontakt ? `<span class="qp-status">Mistet nettet, prøver igjen</span>` : "";
+  const q = spill.sporsmal[spill.nr], lyd = lydTilstand();
+  const lydknapp = lyd === "feil" ? `<span class="qp-status">Lydfila lot seg ikke spille</span>` : lyd ? k("lyd", lyd === "spiller" ? "Pause lyden" : "Spill lyden", "ghost") : "";
+  const filer = spill.fase !== "slutt" && manglendeFiler(spill.sporsmal.slice(Math.max(0, spill.nr))).length ? k("filer", "Velg filene", "ghost") : "";
+  const ut = `${k("avslutt", "Avslutt", "ghost")}${lydknapp}${filer}`, nett = spill.kode && !kontakt ? `<span class="qp-status">Mistet nettet, prøver igjen</span>` : "";
   if (spill.fase === "lobby") {
     const n = Object.keys(spillere).length;
     return `${n ? k("neste", "Start quizen", "primary") : `<button type="button" class="btn primary" disabled>Start quizen</button>`}${ut}${nett}`;
   }
+  if (spill.fase === "medie") return `${k("video", "Spill videoen", "primary")}${k("vis", "Vis svarene")}${ut}${nett}`;
   if (spill.fase === "spm") return `${k("fasit", spill.kode ? "Stopp tiden" : "Vis svaret", "primary")}${ut}${nett}`;
-  if (spill.fase === "fasit") return `${k("neste", spill.nr + 1 < spill.sporsmal.length ? "Neste spørsmål" : "Vis resultatet", "primary")}${ut}${spill.kode ? k("steng", spill.stengt ? "Slipp inn flere" : "Steng for flere", "ghost") : ""}${nett}`;
+  if (spill.fase === "fasit") return `${k("neste", spill.nr + 1 < spill.sporsmal.length ? "Neste spørsmål" : "Vis resultatet", "primary")}${erYoutube(q.media) ? k("video", "Spill videoen") : ""}${ut}${spill.kode ? k("steng", spill.stengt ? "Slipp inn flere" : "Steng for flere", "ghost") : ""}${nett}`;
   return k("ferdig", "Ferdig", "primary");
 }
 
-const SKJERMER = { lobby: lobbyHtml, spm: spmHtml, fasit: fasitHtml, slutt: sluttHtml };
+const SKJERMER = { lobby: lobbyHtml, medie: mediefaseHtml, spm: spmHtml, fasit: fasitHtml, slutt: sluttHtml };
 
 function tegn() {
   const kropp = document.getElementById("qp-kropp");
@@ -302,6 +331,15 @@ function neste() {
   if (spill.nr + 1 >= spill.sporsmal.length) return void slutt();
   spill.nr++;
   const q = spill.sporsmal[spill.nr];
+  stoppLyd();
+  if (erYoutube(q.media)) { spill.fase = "medie"; tegn(); void send(); return; }
+  if (q.media?.type === "audio") startLyd(medieAdresse(q.media), tegnStyring);
+  still();
+}
+
+// Spørsmålet stilles, og lesetiden begynner.
+function still() {
+  const q = spill.sporsmal[spill.nr];
   spill.fase = "spm";
   spill.start[spill.nr] = naa() + q.cooldown * 1000;
   spill.slutt = q.time > 0 ? spill.start[spill.nr] + q.time * 1000 : 0;
@@ -316,11 +354,13 @@ async function visFasit() {
   // Stoppes tiden før svarene er vist, teller spørsmålet uten svar.
   spill.fase = "fasit";
   tegn();
+  forhaandslast(spill.sporsmal[spill.nr + 1]);
   await send(spill.kode ? { stilling: tilMobilene(regnUt(spill, spillere, svar)) } : {});
 }
 
 async function slutt() {
-  if (spill.fase === "spm") { spill.nr--; }
+  if (["spm", "medie"].includes(spill.fase)) spill.nr--;
+  stoppLyd();
   spill.fase = "slutt";
   if (spill.kode) {
     spill.resultat = regnUt(spill, spillere, svar);
@@ -343,6 +383,7 @@ async function lagreBruken() {
 }
 
 async function rydderOpp() {
+  stoppLyd();
   clearInterval(klokke); clearTimeout(faller);
   klokke = null;
   avmeld.forEach((f) => f());
@@ -376,10 +417,37 @@ async function avslutt() {
   if (svaret === "lukk") lukk();
 }
 
+// Filene leses fra disken og blir i nettleseren.
+function velgFiler() {
+  const inn = document.createElement("input");
+  inn.type = "file"; inn.multiple = true; inn.accept = "image/*,audio/*"; inn.id = "qp-filvalg"; inn.hidden = true;
+  inn.onchange = () => {
+    leggTilFiler(inn.files);
+    inn.remove();
+    const el = document.getElementById("qp-filer");
+    if (el) el.innerHTML = filerHtml();
+    if (spill) {
+      const q = spill.sporsmal[spill.nr];
+      if (spill.fase === "spm" && q?.media?.type === "audio" && !lydTilstand()) startLyd(medieAdresse(q.media), tegnStyring);
+      tegn();
+    }
+  };
+  document.querySelectorAll("#qp-filvalg").forEach((x) => x.remove());
+  document.body.appendChild(inn);
+  inn.click();
+}
+
 const HANDLINGER = {
   start, neste, avslutt, ferdig: lukk,
   fasit: visFasit,
   kort() { apnePost({ vis: spill.sporsmal[spill.nr].kort }); },
+  vis: still,
+  lyd: veksleLyd,
+  filer: velgFiler,
+  video() {
+    const m = ytMaal(spill.sporsmal[spill.nr].media.url);
+    apneYtSpiller(`https://www.youtube.com/watch?v=${m.video}`, "Videoen til spørsmålet", { start: m.start });
+  },
   steng() { spill.stengt = !spill.stengt; tegnStyring(); void send(); },
 };
 
@@ -390,12 +458,15 @@ function paTast(e) {
   if (!erApen(ID) || topOpenModal()?.id !== ID || !spill || e.ctrlKey || e.metaKey || e.altKey) return;
   const fram = FRAM.has(e.key), stopp = e.key === "s" || e.key === "S";
   if (!fram && !stopp && !SPERRET.has(e.key)) return;
+  // Etter resultatet går tasten til neste stopp i kjøreplanen, som ellers.
+  if (spill.fase === "slutt" && document.body.classList.contains("presentasjon")) return;
   // En knapp med fokus skal virke som vanlig med Enter og mellomrom.
   if ((e.key === " " || e.key === "Enter") && document.activeElement?.closest?.(`#${ID} button`)) { e.stopImmediatePropagation(); return; }
   e.preventDefault();
   e.stopImmediatePropagation();
   if (e.repeat || venter) return;
   if (spill.fase === "spm") { if (stopp || (fram && (!spill.kode || !spill.slutt))) void visFasit(); return; }
+  if (spill.fase === "medie") { if (fram) still(); return; }
   if (!fram || spill.fase === "slutt" || (spill.fase === "lobby" && !Object.keys(spillere).length)) return;
   neste();
 }
@@ -423,7 +494,10 @@ function vindu() {
 }
 
 function apneVindu() {
-  modalOpen(vindu());
+  const m = vindu(), id = spill?.quiz || quiz?.id;
+  // I visningen er quizen en side i historikken og kan bli et stopp.
+  if (id && document.body.classList.contains("presentasjon")) { m.dataset.vis = `quiz:${id}`; m.dataset.kopi = ""; }
+  modalOpen(m);
   clearInterval(klokke);
   klokke = setInterval(tikk, 250);
   document.getElementById("qp-kropp").dataset.fase = "";
@@ -434,10 +508,26 @@ export function apneSpill(q) {
   if (spill) return apneVindu();
   quiz = q;
   apneVindu();
+  document.querySelector(`#${ID} [data-qp="start"]`)?.focus({ preventScroll: true });
+}
+
+// Fra et stopp i kjøreplanen eller et treff i søket.
+export async function apneSpillFor(id) {
+  if (!spill && quizPagar()) await gjenopptaSpill();
+  if (spill) return apneVindu();
+  try {
+    const q = await hent(id);
+    if (q) apneSpill(q); else melding("Quizen finnes ikke lenger.");
+  } catch (err) { melding(`Quizen lot seg ikke hente. ${feiltekst(err)}`); }
 }
 
 // Siden ble lastet på nytt midt i et spill.
-export async function gjenopptaSpill() {
+let gjenopptar = null;
+export function gjenopptaSpill() {
+  if (spill) return Promise.resolve();
+  return gjenopptar ||= gjenoppta().finally(() => { gjenopptar = null; });
+}
+async function gjenoppta() {
   try { spill = JSON.parse(sessionStorage.getItem(PAGAR)); } catch { spill = null; }
   if (!Array.isArray(spill?.sporsmal)) { spill = null; husk(); return; }
   if (spill.kode && spill.fase !== "slutt") {

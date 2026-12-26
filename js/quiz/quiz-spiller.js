@@ -125,14 +125,17 @@ async function hentMittSvar(n) {
 const svarene = () => v.svar || [];
 const visSvar = (svar) => (v.type === "estimation" ? `${svar[0]}${v.enhet ? ` ${v.enhet}` : ""}` : svar.map((i) => svarene()[i]).join(", "));
 const bilde = () => { const u = v.bilde ? safeUrl(v.bilde) : ""; return u ? `<img class="qm-bilde" src="${escapeHtml(u)}" alt="">` : ""; };
+const IROMMET = { bilde: "Bildet er på skjermen i rommet", lyd: "Hør etter i rommet", video: "Følg med på skjermen i rommet" };
+const irommet = () => (IROMMET[v.medie] ? `<p class="qm-hint">${IROMMET[v.medie]}</p>` : "");
 const topp = () => `<p class="qm-topp"><span>Spørsmål ${v.nr + 1} av ${v.antall}</span><span>${res ? `${res.p} poeng` : ""}</span></p>`;
 const klokke = () => `<div class="qp-klokke" id="qm-klokke"${v.slutt ? "" : " hidden"}><span class="qp-spor"><i></i></span><b></b></div>`;
 
 const SKJERMER = {
   lobby: () => `<div class="qm-midt"><p class="qm-stor">Du er med, ${escapeHtml(meg.navn)}</p><p>Følg med på skjermen i rommet. Quizen starter snart.</p></div>`,
-  klar: () => `${topp()}<h1 class="qm-spm">${escapeHtml(v.q)}</h1>${bilde()}<div class="qp-klokke" id="qm-klokke"><span class="qp-spor"><i></i></span><b></b></div><p class="qm-klar">Gjør deg klar</p>`,
+  medie: () => `${topp()}<h1 class="qm-spm">${escapeHtml(v.q)}</h1>${irommet()}`,
+  klar: () => `${topp()}<h1 class="qm-spm">${escapeHtml(v.q)}</h1>${bilde()}${irommet()}<div class="qp-klokke" id="qm-klokke"><span class="qp-spor"><i></i></span><b></b></div><p class="qm-klar">Gjør deg klar</p>`,
   svar() {
-    const hode = `${topp()}<h1 class="qm-spm">${escapeHtml(v.q)}</h1>${bilde()}${klokke()}`;
+    const hode = `${topp()}<h1 class="qm-spm">${escapeHtml(v.q)}</h1>${bilde()}${irommet()}${klokke()}`;
     if (v.type === "estimation") {
       const start = valgt[0] ?? Number((v.min + Math.round((v.max - v.min) / 2 / v.steg) * v.steg).toFixed(6));
       return `${hode}<div class="qm-tall"><label for="qm-tall">${v.enhet ? `Svaret i ${escapeHtml(v.enhet)}` : "Svaret ditt"}</label>

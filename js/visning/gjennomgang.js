@@ -22,6 +22,7 @@ import { apneMaal } from "../utforsk/explore-apne.js";
 import { normaliserPlaner } from "./presentasjon-modell.js";
 import { beregnGjennomgang, filtrerGjennomgang, planTelling } from "./gjennomgang-modell.js";
 import { slider } from "./slides-liste.js";
+import { quizPoster } from "../quiz/quiz-liste.js";
 
 const MODAL_ID = "modal-gjennomgang";
 const FILTER_NOKKEL = "pensum-gj-filter";
@@ -52,12 +53,12 @@ function lagreFilter() {
 
 // Det synlige innholdet, som studentene ser det i appen (uten forslag som
 // venter og skjulte kort), men med alt læreren kan vise: historiene,
-// koblingene og slidene.
+// koblingene, slidene og quizene.
 function beregn() {
   const s = getState();
   const artister = (s.artists || []).filter(isVisible);
   const tilstand = {
-    ...s, artists: artister, slides: slider(),
+    ...s, artists: artister, slides: slider(), quizer: quizPoster(),
     techItems: (s.techItems || []).filter((t) => (t.status || "active") === "active"),
   };
   const indeks = byggIndeks(tilstand, { erLærer: true, skjul: SKJUL_I_STUDENTVISNING, skjulHub: SKJUL_I_HUBEN });

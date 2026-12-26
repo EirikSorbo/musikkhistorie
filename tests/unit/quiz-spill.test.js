@@ -198,3 +198,61 @@ test("Realtime Database lastes bare av spillet, og mobilsiden laster ikke pensum
   assert.ok(navn.length <= 10, `${navn.length} moduler på mobilen`);
   assert.doesNotMatch(readFileSync(join(rot, "quiz.html"), "utf8"), /gate\.js"/);
 });
+
+// ---------------------------------------------------------------------------
+//  v7.67: stoppet i kjøreplanen, bildene og lyden
+// ---------------------------------------------------------------------------
+
+test("YouTube-spørsmålet venter på læreren, og mobilene får ikke svarene ennå", () => {
+  const s = spillet();
+  s.sporsmal[0].media = { type: "video", url: "https://youtu.be/6CSiU0j_lFA" };
+  Object.assign(s, { fase: "medie", nr: 0 });
+  assert.deepEqual(synlig(s), { fase: "medie", tittel: "Prøve", antall: 4, stengt: false, n: "q0", nr: 0, type: "single", q: "En?", medie: "video" });
+  s.sporsmal[0].media = { type: "audio", url: "/media/x.mp3" };
+  Object.assign(s, { fase: "spm", start: [1] });
+  assert.equal(synlig(s).medie, "lyd");
+  assert.equal(synlig(s).bilde, undefined);
+  s.sporsmal[0].media = { type: "image", url: "https://upload.wikimedia.org/wikipedia/commons/a/ab/Muddy.jpg" };
+  assert.match(synlig(s).bilde, /thumb\/a\/ab\/Muddy\.jpg\/960px-/, "mobilene henter et lite bilde");
+  assert.equal(synlig(s).medie, undefined);
+});
+
+test("filene på maskinen: navnet, det som mangler, og det som ikke kan vises", async () => {
+  const { filNavn, manglendeFiler, lokaleFiler, kanIkkeVises, medieAdresse, erYoutube, leggTilFiler } = await import("../../js/quiz/quiz-medier.js");
+  const { mediaFra } = await import("../../js/quiz/quiz-modell.js");
+  assert.deepEqual(mediaFra("bilde.jpg"), { type: "image", url: "/media/bilde.jpg" });
+  assert.deepEqual(mediaFra("låt.mp3"), { type: "audio", url: "/media/låt.mp3" });
+  assert.deepEqual(mediaFra("https://youtu.be/6CSiU0j_lFA"), { type: "video", url: "https://youtu.be/6CSiU0j_lFA" });
+  assert.equal(mediaFra("  "), null);
+  assert.equal(filNavn({ url: "/media/Bl%C3%A5%20time.jpg" }), "Blå time.jpg");
+  assert.equal(filNavn({ url: "/media/100%.jpg" }), "100%.jpg");
+  const q = [{ media: mediaFra("a.jpg") }, { media: mediaFra("å.mp3") }, { media: mediaFra("https://example.org/b.jpg") }, { media: mediaFra("film.mp4") }, { media: mediaFra("https://youtu.be/6CSiU0j_lFA") }, {}];
+  assert.equal(lokaleFiler(q).length, 2);
+  assert.deepEqual(manglendeFiler(q), ["a.jpg", "å.mp3"]);
+  assert.equal(medieAdresse(q[0].media), "");
+  leggTilFiler([new File(["x"], "A.jpg"), new File(["x"], "å.mp3")]);   // å som to tegn, slik macOS skriver det
+  assert.deepEqual(manglendeFiler(q), []);
+  assert.match(medieAdresse(q[0].media), /^blob:/);
+  assert.equal(kanIkkeVises(q).length, 1);
+  assert.ok(erYoutube(q[4].media) && !erYoutube(q[3].media));
+});
+
+test("quizen er et stopp bare læreren ser, og et treff i lærerens søk", async () => {
+  const { erPrivatStopp } = await import("../../js/visning/private-stopp.js");
+  const { byggIndeks, sok } = await import("../../js/felles/search.js");
+  const { stoppEtikett } = await import("../../js/visning/stopp-etikett.js");
+  const { settQuizer } = await import("../../js/quiz/quiz-liste.js");
+  const { dekningsNokkel } = await import("../../js/visning/gjennomgang-modell.js");
+  assert.ok(erPrivatStopp("quiz:qabc123") && erPrivatStopp("slide:sabc123"));
+  assert.ok(!erPrivatStopp("artist:quiz") && !erPrivatStopp("quiz:") && !erPrivatStopp(null));
+  assert.equal(dekningsNokkel("quiz:qabc123"), "quiz:qabc123");
+  const post = { id: "qabc123", tittel: "Swingens konger", sjangernavn: "Swing", oppdatert: "x" };
+  const treff = sok(byggIndeks({ quizer: [post] }, { erLærer: true }), "swingens").grupper.flatMap((g) => g.treff);
+  assert.deepEqual(treff[0].apne, { hva: "quiz", id: "qabc123" });
+  assert.equal(sok(byggIndeks({}, {}), "swingens").grupper.length, 0);
+  assert.equal(stoppEtikett({ vis: "quiz:qabc123" }).tekst, "Quiz");
+  settQuizer({ liste: [post], lastet: true });
+  assert.equal(stoppEtikett({ vis: "quiz:qabc123" }).tekst, "Quiz: Swingens konger");
+  assert.ok(stoppEtikett({ vis: "quiz:qborte1" }).feil);
+  settQuizer({});
+});

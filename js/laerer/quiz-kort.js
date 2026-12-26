@@ -10,12 +10,13 @@
 // ============================================================================
 
 import {
-  antallSjekket, riktigeSvar, erLokalMedie, feilI, stedNavn, kanSolo, SPM_MAKS, SVAR_MAKS, STANDARD_TID, STANDARD_PAUSE, TITTEL_MAKS,
+  antallSjekket, riktigeSvar, erLokalMedie, mediaFra, feilI, stedNavn, kanSolo, SPM_MAKS, SVAR_MAKS, STANDARD_TID, STANDARD_PAUSE, TITTEL_MAKS,
 } from "../quiz/quiz-modell.js";
 import { lagKontroll, lesKontroll, kontrollTekst, NIVAER } from "../quiz/quiz-oppdrag.js";
 import { quizTre, finnQuizPost, onQuizerEndret } from "../quiz/quiz-liste.js";
 import { hent, lagre, slett, feiltekst } from "../quiz/quiz-lager.js";
-import { kortNavn, kortvalg, stedValg, kortDato, tilRazziaFiler } from "./quiz-hjelp.js";
+import { medieAdresse, filNavn, leggTilFiler } from "../quiz/quiz-medier.js";
+import { kortNavn, kortvalg, kortbilde, stedValg, kortDato, tilRazziaFiler } from "./quiz-hjelp.js";
 import { byggVindu, erApen } from "../egne/vindu.js";
 import { apnePost } from "../egne/oppslag.js";
 import { modalOpen, modalClose, bekreft, melding, kopierTilUtklipp, visLenke } from "../ui/ui-modal.js";
@@ -84,7 +85,9 @@ function sporsmalHtml(q) {
     q.time !== STANDARD_TID ? `<span>${q.time === -1 ? "Uten tidsgrense" : `${q.time} sekunder`}</span>` : "",
     q.treff?.svar ? `<span>${Math.round(100 * q.treff.riktig / q.treff.svar)} % svarte riktig</span>` : "",
   ].filter(Boolean).join("");
+  const bilde = q.media?.type === "image" ? medieAdresse(q.media, 330) : "";
   return `<p class="qz-spm">${escapeHtml(q.question)}</p>
+    ${bilde ? `<img class="qz-bilde" src="${escapeHtml(bilde)}" alt="" loading="lazy">` : ""}
     ${svarHtml(q)}
     ${q.note ? `<p class="qz-note">${escapeHtml(q.note)}</p>` : ""}
     ${mer ? `<p class="qz-mer">${mer}</p>` : ""}
@@ -163,6 +166,8 @@ function skjemaHtml() {
       ${felt("qs-tid", "Sekunder (tomt felt: uten tidsgrense)", q.time === -1 ? "" : q.time, ' inputmode="numeric"')}
       ${tall ? "" : `<label class="full">Andre skrivemåter som er riktige, skilt med semikolon<input id="qs-godta" value="${escapeHtml(q.godta || "")}" autocomplete="off"></label>`}
     </div>
+    <div class="qz-medie"><label class="qz-felt">Bilde, lyd eller YouTube: en nettadresse, eller navnet på en fil på maskinen din<input id="qs-medie" value="${escapeHtml(q.media ? (erLokalMedie(q.media) ? filNavn(q.media) : q.media.url) : "")}" autocomplete="off"></label>
+      <div class="ml-knapperad"><button type="button" class="btn small" data-qk="kortbilde">Bruk bildet fra kortet</button><button type="button" class="btn small" data-qk="velgfil">Velg en fil</button><input type="file" id="qs-fil" accept="image/*,audio/*" hidden></div></div>
     <datalist id="qs-kortliste">${kortvalg().map((k) => `<option value="${escapeHtml(k.navn)}">`).join("")}</datalist>
     <p id="qs-msg" class="form-msg error" role="alert"></p>
     <div class="ml-knapperad"><button type="submit" class="btn small primary">Lagre og godkjenn</button><button type="button" class="btn small ghost" data-qk="avbryt">Avbryt</button></div>
@@ -270,6 +275,8 @@ function nyttSporsmal() {
 // Et nytt spørsmål som ikke ble lagret, tas bort igjen.
 const fjernUlagret = () => { quiz.sporsmal = quiz.sporsmal.filter((q) => !q.nytt); };
 
+const finnKort = (navn) => (navn ? kortvalg().find((k) => k.navn.toLowerCase() === navn.toLowerCase()) : null);
+
 function lagreSkjema() {
   const v = (id) => document.getElementById(id)?.value.trim() ?? "";
   const tall = (id) => { const t = v(id).replace(/\s/g, "").replace(",", "."); return t === "" || !Number.isFinite(Number(t)) ? null : Number(t); };
@@ -289,9 +296,12 @@ function lagreSkjema() {
     if (q.type === "multi") q.options = q.options || { scoringMode: "balanced" }; else delete q.options;
     if (v("qs-godta")) q.godta = v("qs-godta"); else delete q.godta;
   }
-  const kort = v("qs-kort"), funnet = kort && kortvalg().find((k) => k.navn.toLowerCase() === kort.toLowerCase());
+  const kort = v("qs-kort"), funnet = finnKort(kort);
   if (kort && !funnet) return msg("qs-msg", "Fant ikke kortet. Velg et fra lista, eller la feltet stå tomt.");
   if (funnet) q.kort = funnet.vis; else delete q.kort;
+  const media = mediaFra(v("qs-medie"));
+  if (!media) delete q.media;
+  else if (media.url !== q.media?.url) q.media = media;
   const tid = tall("qs-tid");
   if (v("qs-tid") && !(tid >= 1)) return msg("qs-msg", "Tiden må være et helt tall.");
   q.time = tid === null ? -1 : Math.round(tid);
@@ -345,6 +355,15 @@ const HANDLINGER = {
   "kopier-kontroll": kopierKontroll,
   "les-kontroll": lesKontrollen,
   ny: nyttSporsmal,
+  kortbilde() {
+    const k = finnKort(document.getElementById("qs-kort").value.trim());
+    if (!k) return msg("qs-msg", "Velg kortet spørsmålet bygger på først.");
+    const url = kortbilde(k.vis);
+    if (!url) return msg("qs-msg", "Kortet har ikke noe bilde.");
+    document.getElementById("qs-medie").value = url;
+    msg("qs-msg", "");
+  },
+  velgfil() { document.getElementById("qs-fil").click(); },
   slett: slettQuiz,
   // Spillvinduet hentes først her (js/quiz/quiz-spill.js): det laster Realtime Database.
   async spill() {
@@ -374,6 +393,12 @@ function vindu() {
     if (d.qkUt) void taUt(Number(d.qkUt));
   });
   m.addEventListener("submit", (e) => { e.preventDefault(); if (e.target.id === "qs") lagreSkjema(); else lagreInfo(); });
+  // Bare navnet lagres. Fila blir på maskinen og velges igjen når quizen spilles.
+  m.addEventListener("change", (e) => {
+    if (e.target.id !== "qs-fil" || !e.target.files.length) return;
+    leggTilFiler(e.target.files);
+    document.getElementById("qs-medie").value = e.target.files[0].name;
+  });
   m._beforeClose = () => {
     if (skjemaEndret()) {
       void bekreft("Endringene du har gjort, blir ikke lagret.", { tittel: "Lukke uten å lagre?", ja: "Lukk", farlig: true })

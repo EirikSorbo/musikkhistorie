@@ -5276,6 +5276,9 @@ button.ml-apne:hover .ml-navn { color: var(--accent-2); }
 :is(.qi-feil, .qi-advarsel) ul { margin: 2px 0 0; padding-left: 18px; }
 @media (max-width: 560px) { .qz-svar { grid-template-columns: 1fr; } .qi-valg, .qi-feil, .qi-advarsel { margin-left: 0; } }
 
+.qz-bilde { display: block; max-width: 220px; max-height: 150px; margin: 0 0 10px; }
+.qz-medie .ml-knapperad { margin-top: 8px; }
+
 /* ----- Quiz i timen (v7.66): lærerens vindu og lerretet (js/quiz/quiz-spill.js) ----- */
 #modal-quiz-spill, body.presentasjon #modal-quiz-spill { padding: 0; }
 #modal-quiz-spill > .modal, body.presentasjon #modal-quiz-spill > .modal {
@@ -5287,11 +5290,20 @@ button.ml-apne:hover .ml-navn { color: var(--accent-2); }
 #qp-kropp { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; font-size: clamp(1rem, 1.7vw, 2rem); padding-bottom: 1em; }
 .qp-styring { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; min-height: 68px; padding: 12px 0; border-top: 1px solid var(--line); background: var(--surface); }
 .qp-status { font-size: 0.9rem; color: var(--muted); }
-body.pres-lerret :is(.qp-styring, .qp-fjern) { display: none !important; }
+body.pres-lerret :is(.qp-styring, .qp-fjern, .qp-kort, #modal-quiz-spill .modal-head .btn), body.pres-lerret .qp-oppsett :is(fieldset, .qz-funn, .qp-filer) { display: none !important; }
+.qp-lyd { display: flex; align-items: center; gap: 0.5em; margin: 0 0 0.8em; font-size: 1.1em; }
+.qp-lyd svg { width: 1.5em; height: 1.5em; fill: currentColor; color: var(--accent); }
+.qp-filer { margin-top: 14px; }
+.qp-filer p { margin: 0 0 8px; }
+/* Verktøylinja i visningen står nederst til høyre. */
+body.presentasjon .qp-styring { padding-right: 520px; }
 .qp-topp { display: flex; flex-wrap: wrap; gap: 0.2em 1.6em; font-size: 0.72em; color: var(--muted); font-variant-numeric: tabular-nums; }
 .qp-hoyre { margin-left: auto; }
 .qp-spm { margin: 0.35em 0 0.55em; max-width: 34em; font-family: var(--font-display); font-size: 1.75em; line-height: 1.2; font-weight: 700; text-wrap: balance; overflow-wrap: anywhere; }
-.qp-bilde { flex: 0 1 auto; min-height: 0; max-height: 38vh; max-width: 100%; margin: 0 0 0.7em; object-fit: contain; object-position: left; }
+.qp-bilde { display: block; max-width: 100%; max-height: 30vh; margin: 0 0 0.7em; }
+.qp-felt.med-bilde { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr); gap: 1.6em; align-items: start; }
+.med-bilde .qp-bilde { width: 100%; height: 58vh; max-height: none; margin: 0; object-fit: contain; object-position: left top; }
+.med-bilde .qp-svar { grid-template-columns: 1fr; }
 .qp-klokke { display: flex; align-items: center; gap: 0.8em; margin: 0 0 1em; font-variant-numeric: tabular-nums; }
 .qp-klokke b { flex: none; min-width: 1.6em; font-size: 1.4em; line-height: 1; text-align: right; }
 .qp-spor { flex: 1; height: 0.4em; min-height: 6px; background: var(--stone-200); }
@@ -5361,7 +5373,8 @@ body.pres-lerret :is(.qp-styring, .qp-fjern) { display: none !important; }
 .qp-oppsett input { width: 20px; height: 20px; margin: 1px 0 0; flex: none; accent-color: var(--accent); }
 .qp-om { margin: 0; color: var(--muted); }
 @media (max-width: 760px) {
-  .qp-svar, .qp-fasit.med-stilling, .qp-lobby { grid-template-columns: 1fr; }
+  .qp-svar, .qp-fasit.med-stilling, .qp-lobby, .qp-felt.med-bilde { grid-template-columns: 1fr; }
+  .med-bilde .qp-bilde { height: auto; max-height: 34vh; }
   .qp-kode { font-size: 3.2em; }
   .qp-qr svg { width: 200px; }
 }

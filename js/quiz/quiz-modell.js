@@ -88,6 +88,13 @@ function lesMedia(q) {
     : /\.(mp3|ogg|wav|m4a)$/i.test(url) ? "audio" : /youtu\.?be|\.(mp4|webm)$/i.test(url) ? "video" : "image";
   return { type, url };
 }
+// Det læreren skriver i skjemaet: en nettadresse, eller navnet på en fil på
+// maskinen. Filnavnet får Razzias mappe foran, så fila også virker der.
+export function mediaFra(verdi) {
+  const v = tekst(verdi);
+  if (!v) return null;
+  return lesMedia({ media: { url: /^(https?:\/\/|\/)/i.test(v) ? v : `/media/${v}` } });
+}
 // Medier som bare finnes på maskinen der Razzia kjører.
 export const erLokalMedie = (m) => !!m && !/^https?:\/\//i.test(m.url);
 

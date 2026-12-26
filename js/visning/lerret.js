@@ -34,6 +34,7 @@
 
 import { LERRET_KANAL, LERRET_PRIVAT, lerretAvstem, lerretTast, ytFolg, ytWatchUrl, treUtsnitt, treTransform } from "./presentasjon-modell.js";
 import { parseVisVerdi, byggVisVerdi } from "../felles/vis-lenke.js";
+import { morf } from "./morf.js";
 import { modalOpen, modalClose } from "../ui/ui-modal.js";
 import { apneVisNaarKlart } from "../utforsk/explore-apne.js";
 import { apneYtSpiller, ytNaa, ytStatus, ytStyr, settYtDempet } from "../ui/yt-spiller.js";
@@ -201,7 +202,9 @@ function byggTilstand() {
     .sort((a, b) => zIndex(a) - zIndex(b));
   const stabel = apne.map((m) => {
     if (m.id === "modal-yt") return ytPost(m);
-    if (m.dataset.vis) return { vis: kanon(m.dataset.vis) };
+    // data-kopi (v7.67): vinduet har en adresse, men lerretet skal ikke åpne det
+    // selv. Quizen i timen kjøres bare i lærerens vindu.
+    if (m.dataset.vis && m.dataset.kopi === undefined) return { vis: kanon(m.dataset.vis) };
     const html = kopi(m);
     return { id: m.id, cls: rensKlasser(m.className), html, hash: hash(html) };
   }).filter(Boolean);
@@ -463,7 +466,7 @@ function avstem() {
   for (const i of plan.oppdater) {
     const el = apne[i].el;
     const p = maal.stabel[i];
-    el.innerHTML = p.html;
+    morf(el, p.html);
     el.dataset.speilHash = p.hash;
     brukRullFor(el.id);
   }

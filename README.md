@@ -133,6 +133,9 @@ Ingen innlogging for studentene – de åpner bare lenken og bidrar.
   Realtime Database (`js/quiz/spill-lager.js`, reglene i `database.rules.json`),
   uten innlogging på mobilene. Fasiten sendes først når tiden er ute, og navn og
   svar slettes når runden er over. «Med håndsopprekning» virker uten nett.
+  En quiz kan være et stopp i kjøreplanen (`quiz:<id>`, v7.67), som studentene
+  hopper over. Bilder og lyd kan ligge på nett eller bare på lærerens maskin
+  (`js/quiz/quiz-medier.js`). De siste velges når runden starter og lastes ikke opp.
 - **Sanntid**: alle ser endringer umiddelbart (Firebase Firestore).
 - **Lærermodus** (Google-innlogging): Skrivebord med arbeidsflyt-innboks og
   sjekk-fremdrift per innholdskategori, Oversikt over pensumets form og hull,

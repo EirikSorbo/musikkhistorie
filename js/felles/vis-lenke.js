@@ -40,6 +40,8 @@ export const VIS_TYPER = new Set([
   // En slide (v7.06): «slide:<id>», lærerens egne sider i visningen. Bare
   // læreren kan lese dem (samlingen notater); for andre finnes de ikke.
   "slide",
+  // En quiz (v7.67): «quiz:<id>», spillet i timen. Bare læreren kan åpne den.
+  "quiz",
   // Plateselskapene (v6.37): ett kort («plateselskap:<id>») og oversikten.
   "plateselskap", "plateselskaper",
 ]);

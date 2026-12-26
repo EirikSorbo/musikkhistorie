@@ -27,6 +27,11 @@ export function onQuizerEndret(fn) {
   return () => lyttere.delete(fn);
 }
 
+// Spillet som pågår i denne fanen (js/quiz/quiz-spill.js). Nøkkelen bor her, så
+// siden kan se etter det uten å laste spillvinduet.
+export const PAGAR = "pensum-quiz-spill";
+export const quizPagar = () => { try { return !!sessionStorage.getItem(PAGAR); } catch { return false; } };
+
 export function settQuizer({ liste = [], lastet: l = false, feil: f = "" } = {}) {
   poster = Array.isArray(liste) ? liste : [];
   lastet = !!l;

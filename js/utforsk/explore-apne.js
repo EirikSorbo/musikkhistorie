@@ -34,6 +34,7 @@ import { openLytt } from "./explore-lytt.js";
 import { openTime, timeTilgjengelig } from "./explore-timer.js";
 import { openSlide } from "../visning/slide-kort.js";
 import { finnSlide, slidesLastet, onSlidesEndret } from "../visning/slides-liste.js";
+import { finnQuizPost, quizerLastet, onQuizerEndret } from "../quiz/quiz-liste.js";
 import { openSubgenreList, openUndersjangre } from "./explore-sjanger.js";
 import { openPlateselskap, openPlateselskaper } from "./explore-plateselskap.js";
 import { finnSelskapId, plateselskapeneSynlige, plateselskapSynlig } from "../felles/plateselskaper.js";
@@ -111,6 +112,8 @@ export function apneMaal(apne) {
     case "artister": return void opts.onOpenArtister?.();
     case "time": return openTime(apne.id);
     case "slide": return void openSlide(apne.id);
+    // Spillvinduet hentes først her, så ingen andre laster det.
+    case "quiz": return void import("../quiz/quiz-spill.js").then((m) => m.apneSpillFor(apne.id)).catch((e) => console.warn("Quizen lot seg ikke åpne:", e?.message || e));
     case "plateselskap": return openPlateselskap(apne.id);
     case "plateselskaper": return openPlateselskaper();
   }
@@ -159,6 +162,10 @@ function klarFor(apne, s) {
     case "slide":
       if (finnSlide(apne.id)) return "klar";
       return slidesLastet() ? "finnes-ikke" : "vent";
+    // En quiz (v7.67): lista leses bare for læreren, som slidene.
+    case "quiz":
+      if (finnQuizPost(apne.id)) return "klar";
+      return quizerLastet() ? "finnes-ikke" : "vent";
     // Oversikten tegnes av treet, periodene (genreDescriptions) og artistene.
     case "oversikt":
       return isGenreModelReady() && s.artistsLoaded && s.genreDescsLoaded ? "klar" : "vent";
@@ -243,4 +250,5 @@ export function provVisMaal() {
 if (typeof document !== "undefined") {
   onGenreModelChanged(() => queueMicrotask(provVisMaal));
   onSlidesEndret(() => provVisMaal());
+  onQuizerEndret(() => provVisMaal());
 }

@@ -49,6 +49,7 @@ export const TYPE_LABEL = {
   galleri: "Artistgalleri",
   plateselskap: "Plateselskap",
   slide: "Slide",
+  quiz: "Quiz",
   musikk: "Musikk",
   visning: "Visning",
 };
@@ -73,6 +74,7 @@ export const TYPE_FLERTALL = {
   galleri: "Artistgallerier",
   plateselskap: "Plateselskaper",
   slide: "Slides",
+  quiz: "Quizer",
   musikk: "Musikk",
   visning: "Visninger",
 };
@@ -81,7 +83,7 @@ export const TYPE_FLERTALL = {
 // etter først.
 export const TYPE_ORDER = [
   "artist", "lytteeksempel", "oversikt", "sjanger", "rot", "undersjanger", "tech", "hendelse",
-  "historie", "galleri", "side", "instrument", "plateselskap", "samfunn", "teknologi", "musikk", "kobling", "podkast", "slide", "visning",
+  "historie", "galleri", "side", "instrument", "plateselskap", "samfunn", "teknologi", "musikk", "kobling", "podkast", "slide", "quiz", "visning",
 ];
 
 const SIDE_TITTEL = { rotter: "Røtter før 1910", omHistorie: "Om historie", appGuide: "Slik bruker du appen" };
@@ -187,6 +189,12 @@ export function byggIndeks(state = {}, { erLærer = false, skjul = {}, skjulHub 
   // også bli stopp i en kjøreplan (slide:<id>).
   for (const sl of state.slides || []) {
     ut.push(post("slide", sl.id, sl.tittel, "Slide", [sl.innhold], { hva: "slide", id: sl.id }));
+  }
+
+  // --- Quizene (v7.67) --------------------------------------------------------
+  // Også bare lærerens: treffet åpner spillet, og det kan bli et stopp (quiz:<id>).
+  for (const q of state.quizer || []) {
+    ut.push(post("quiz", q.id, q.tittel, "Quiz", [q.sjangernavn], { hva: "quiz", id: q.id }));
   }
 
   // --- Sjangre og røtter (treets noder) -------------------------------------

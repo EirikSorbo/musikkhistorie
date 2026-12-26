@@ -395,7 +395,7 @@ test("avspilleren bruker de virtuelle posisjonene, og planene starter på oversi
   const spiller = kilde("presentasjon.js");
   assert.match(spiller, /const p = planPosisjon\(i, plan\.stopp\.length\);/);
   assert.match(spiller, /if \(p\.oversikt\) visOversikt\(\);/);
-  assert.match(spiller, /teller\.textContent = utenSlides\(\) \? tellerUtenSlides\(stoppIdx, plan\.stopp, erSlideVis\) : tellerTekst\(stoppIdx, plan\.stopp\.length\);/);
+  assert.match(spiller, /teller\.textContent = utenSlides\(\) \? tellerUtenSlides\(stoppIdx, plan\.stopp, erPrivatStopp\) : tellerTekst\(stoppIdx, plan\.stopp\.length\);/);
   assert.doesNotMatch(kilde("visning.js"), /presentasjon=\$\{[^}]*\}&stopp=1/,
     "startlenka skal ikke hoppe over oversiktskortet");
   // Navnene i oversikten kommer fra listene, som kan lande etter planen.

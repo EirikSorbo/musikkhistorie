@@ -11,6 +11,8 @@ import { resolveDesc, resolveDescAny } from "../sjangre/genre-descriptions.js";
 import { artistsInGenre, isVisible, byInfluenceThenName } from "../felles/limits.js";
 import { escapeHtml } from "../felles/util.js";
 import { slaaOpp } from "../egne/oppslag.js";
+import { ytMaal } from "../visning/presentasjon-modell.js";
+import { parseVisVerdi } from "../felles/vis-lenke.js";
 import { finnQuizer, lesQuiz, tilRazzia, filnavn, erMetaSted, META_PREFIKS, BLANDET, stedNavn } from "../quiz/quiz-modell.js";
 import { quizTre } from "../quiz/quiz-liste.js";
 import { state } from "./teacher-state.js";
@@ -23,12 +25,21 @@ export function kortNavn(vis) {
   return o.borte || !o.navn ? "" : `${o.navn} (${o.type.toLowerCase()})`;
 }
 
-// Alt et spørsmål kan peke på, til velgeren: [{ vis, navn }].
+// Bildet på kortet, eller "".
+export function kortbilde(vis) {
+  const m = parseVisVerdi(vis);
+  const liste = m?.hva === "artist" ? state.artists : m?.hva === "tech" ? state.techItems : [];
+  return liste.find((x) => x.id === m?.id)?.imageUrl || "";
+}
+
+// Alt et spørsmål kan peke på, til velgeren: [{ vis, navn }]. Et lytteeksempel
+// spilles fra fasiten.
 export function kortvalg() {
   return [
     ...state.artists.filter(isVisible).map((a) => `artist:${a.id}`),
     ...GENEALOGY.filter((n) => n.g).map((n) => `sjanger:${n.l}`),
     ...state.techItems.map((t) => `tech:${t.id}`),
+    ...new Set(state.artists.filter(isVisible).flatMap((a) => (a.musicExamples || []).map((e) => ytMaal(e?.url)?.video).filter(Boolean).map((v) => `yt:${v}`))),
   ].map((vis) => ({ vis, navn: kortNavn(vis) })).filter((k) => k.navn).sort((a, b) => a.navn.localeCompare(b.navn, "no"));
 }
 

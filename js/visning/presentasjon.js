@@ -43,7 +43,8 @@ import { onAuthChange, addTimeforslag, deleteTimeforslag } from "../data/store.j
 import { erLaererBruker, settInnStopp, oppdaterStopp } from "./plan-meny.js";
 import { stoppEtikett } from "./stopp-etikett.js";
 import { startSlides } from "./slides.js";
-import { erSlideVis } from "./slides-modell.js";
+import { erPrivatStopp } from "./private-stopp.js";
+import { quizPagar } from "../quiz/quiz-liste.js";
 import { lerretRolle, startLerret, apneLerret, lerretEndret, lerretSlutt, lerretTilkoblet, lerretInnebygd } from "./lerret.js";
 import { initNotater, vekslNotater, redigerNotater, notaterEndret } from "./pres-notater.js";
 import { startPaminnelser, paminnelserAuthEndret, paminnelserTilLerret, visLerretPaminnelser, leggTilRask, fjernRask, ventendeRaske, paminnelserStartet } from "./paminnelser.js";
@@ -294,7 +295,7 @@ function oppdaterTeller() {
   const teller = document.getElementById("pres-teller");
   if (!teller) return;
   if (!plan) { teller.textContent = "…"; oppdaterNeste(); return; }
-  teller.textContent = utenSlides() ? tellerUtenSlides(stoppIdx, plan.stopp, erSlideVis) : tellerTekst(stoppIdx, plan.stopp.length);
+  teller.textContent = utenSlides() ? tellerUtenSlides(stoppIdx, plan.stopp, erPrivatStopp) : tellerTekst(stoppIdx, plan.stopp.length);
   oppdaterNeste();
 }
 
@@ -309,7 +310,7 @@ function oppdaterNeste() {
   if (!plan || !plan.stopp.length) { el.hidden = true; return; }
   const p = planPosisjon(stoppIdx, plan.stopp.length);
   let tekst = "";
-  const neste = (fra) => (utenSlides() ? nesteUtenSlide(plan.stopp, fra, erSlideVis) : fra < plan.stopp.length ? fra : -1);
+  const neste = (fra) => (utenSlides() ? nesteUtenSlide(plan.stopp, fra, erPrivatStopp) : fra < plan.stopp.length ? fra : -1);
   if (p.oversikt === "slutt") tekst = "";
   else {
     const j = neste(p.oversikt === "start" ? 0 : p.stopp + 1);
@@ -355,7 +356,7 @@ const utenSlides = () => gjennomgang || (authAvklart && !erLaerer);
 
 const stoppEtikettErSlide = (pos) => {
   const p = planPosisjon(pos, plan.stopp.length);
-  return !p.oversikt && erSlideVis(plan.stopp[p.stopp]?.vis);
+  return !p.oversikt && erPrivatStopp(plan.stopp[p.stopp]?.vis);
 };
 
 function gaTilStopp(i) {
@@ -671,7 +672,7 @@ function tegnOversikt() {
   const gjennom = [...besokt].filter((i) => i >= 0 && i < plan.stopp.length && i !== naa).length;
   m.querySelector("#pres-ov-tittel").textContent = plan.tittel;
   m.querySelector("#pres-ov-merke").textContent =
-    `${slutt ? "Oppsummering" : "Oversikt"} · ${antallStopp(plan.stopp, utenSlides(), erSlideVis)} stopp${gjennom ? ` · ${gjennom} gått gjennom` : ""}`;
+    `${slutt ? "Oppsummering" : "Oversikt"} · ${antallStopp(plan.stopp, utenSlides(), erPrivatStopp)} stopp${gjennom ? ` · ${gjennom} gått gjennom` : ""}`;
   // «Spill alle lytteeksemplene» (v5.75) når planen har minst to.
   const ider = lytteeksemplerIPlanen();
   const verktoy = m.querySelector("#pres-ov-verktoy");
@@ -713,6 +714,18 @@ function kikkOversikt() {
   visOversikt();
 }
 
+// Quizene (v7.67) leses bare for læreren. Ble siden lastet på nytt midt i en
+// quiz, åpnes den igjen når stoppet den ligger oppå, er på plass.
+function quizerForLaerer() {
+  if (!erLaerer || erLerret) return;
+  void import("../quiz/quiz-lager.js").then((m) => m.startQuizer());
+  fortsettQuiz();
+}
+function fortsettQuiz() {
+  if (!erLaerer || erLerret || !quizPagar() || (planId && !plan)) return;
+  void import("../quiz/quiz-spill.js").then((m) => m.gjenopptaSpill());
+}
+
 // Kalles fra sidenes snapshot-hooks. No-op til planId finnes og content har
 // landet; åpner så startposisjonen ÉN gang. Deretter tegnes et åpent
 // oversiktskort på nytt, fordi navnene i det kommer fra artist- og tech-
@@ -750,6 +763,7 @@ export function presPlanTikk() {
       return;
     }
     gaTilStopp(stoppIdx);
+    fortsettQuiz();
   } else if (s.contentLoaded) {
     // Slettet plan eller feilskrevet lenke: si det stille i telleren i
     // stedet for å la «…» stå og lyve.
@@ -1596,6 +1610,7 @@ export function initPresentasjon() {
   // Står en student på et slide-stopp (omlasting midt i en delt time), går det videre.
   onAuthChange(() => {
     authAvklart = true;
+    quizerForLaerer();
     if (!erLaerer && plan && stoppEtikettErSlide(stoppIdx)) gaTilStopp(stoppIdx + 1);
     // En plan som ventet på innloggingen (planTilgang «vent»), prøves nå.
     if (!plan) presPlanTikk();

@@ -5,19 +5,19 @@ Kartet lages av `tools/modulkart.js` og skal ikke redigeres for hånd: endre inn
 i fila og kjør `./bump.sh` (eller `node tools/modulkart.js`). Pre-push-kroken og GitHub
 stopper et kart som ikke stemmer med filene.
 
-167 filer i 13 mapper.
+170 filer i 13 mapper.
 
 | Mappe | Innhold | Filer |
 |---|---|---|
 | `js/` | Sidene og oppsettet | 11 |
 | `js/utforsk/` | Utforsk | 22 |
 | `js/sjangre/` | Sjangrene og slektstreet | 14 |
-| `js/visning/` | Visning | 21 |
+| `js/visning/` | Visning | 23 |
 | `js/laerer/` | Lærersiden | 14 |
 | `js/forslag/` | Endringsforslag | 3 |
 | `js/utskrift/` | Utskrift | 2 |
 | `js/egne/` | Mine lister | 16 |
-| `js/quiz/` | Quizene | 10 |
+| `js/quiz/` | Quizene | 11 |
 | `js/ui/` | Byggeklosser for skjermen | 18 |
 | `js/data/` | Data | 17 |
 | `js/felles/` | Felles hjelpere | 18 |
@@ -112,6 +112,7 @@ Presentasjonsvisningen på lerretet, kjøreplanene og Visning-vinduet bak presen
 | `gjennomgang.js` | GÅTT GJENNOM — oversikten for en gruppe av planer (v7.15) |
 | `lagre-time.js` | LAGRE SOM TIME (v7.15) |
 | `lerret.js` | LERRET PÅ ANNEN SKJERM (v6.50, brukerbestilling 2026-10-07) |
+| `morf.js` | MORF — bytter bare det som er nytt i et element (v7.67) |
 | `paminnelser.js` | PÅMINNELSER I VISNINGEN (v6.70, brukerbestilling 2026-10-11) |
 | `plan-innsamling.js` | SAMLEØKT — to måter å bygge en kjøreplan mens man bruker appen (v5.27) |
 | `plan-meny.js` | «LEGG TIL I KJØREPLAN»-MENYEN OG DEN AKTIVE KJØREPLANEN |
@@ -120,6 +121,7 @@ Presentasjonsvisningen på lerretet, kjøreplanene og Visning-vinduet bak presen
 | `pres-sjanger.js` | SJANGERKORTETS LERRET (v5.89) — oppsettet i presentasjonsvisningen |
 | `presentasjon-modell.js` | PRESENTASJONSVISNING — ren modell (v5.24) |
 | `presentasjon.js` | PRESENTASJONSVISNING — browser-delen (v5.24) |
+| `private-stopp.js` | STOPP SOM BARE LÆREREN SER — slidene og quizene i en kjøreplan (v7.67) |
 | `slide-kort.js` | SLIDEKORTET — åpner en slide i visningen (v7.06) |
 | `slides-liste.js` | SLIDE-LISTA — det som er lest, uten Firebase (v7.06) |
 | `slides-modell.js` | SLIDES — lærerens egne sider i visningen, utenfor pensum (v7.06) |
@@ -200,6 +202,7 @@ Filformatet og spørsmålene, oppdragene til KI-en, lista og lagringen. Vinduene
 |---|---|
 | `quiz-lager.js` | QUIZ-LAGERET — lesing og lagring av quizene (v7.65) |
 | `quiz-liste.js` | QUIZ-LISTA — oversikten som er lest, uten Firebase (v7.65) |
+| `quiz-medier.js` | QUIZ — bildene, lyden og videoene i spørsmålene (v7.67) |
 | `quiz-modell.js` | QUIZ — formatet, kontrollen og eksporten (v7.65) |
 | `quiz-oppdrag.js` | QUIZ — oppdragene til KI-en (v7.65) |
 | `quiz-spill.js` | QUIZ — Razzia i timen: lærerens vindu og det som vises på lerretet (v7.66) |

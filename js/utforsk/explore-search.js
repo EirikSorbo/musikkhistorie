@@ -16,7 +16,8 @@ import { SKJUL_I_STUDENTVISNING, SKJUL_I_HUBEN } from "../felles/feature-flags.j
 import { byggIndeks, sok, utdrag, marker } from "../felles/search.js";
 import { getState } from "../data/app-state.js";
 import { apneMaal } from "./explore-apne.js";
-import { slider } from "../visning/slides-liste.js";
+import { slider, onSlidesEndret } from "../visning/slides-liste.js";
+import { quizPoster, onQuizerEndret } from "../quiz/quiz-liste.js";
 import { erSkrivefelt, erSokHurtigtast } from "../felles/vis-lenke.js";
 
 // Så mange treff vises per gruppe før «Vis alle» — nok til å se mønsteret,
@@ -39,10 +40,10 @@ if (typeof document !== "undefined") {
 }
 
 function hentIndeks(s, { tvingNy = false } = {}) {
-  // Slidene (v7.06): tom liste for alle andre enn en innlogget lærer.
-  s = { ...s, slides: slider() };
+  // Slidene og quizene: tomme lister for alle andre enn en innlogget lærer.
+  s = { ...s, slides: slider(), quizer: quizPoster() };
   const avtrykk = [
-    s.slides.map((x) => `${x.id}@${x.oppdatert}`).join(","),
+    [...s.slides, ...s.quizer].map((x) => `${x.id}@${x.oppdatert}`).join(","),
     (s.artists || []).length,
     Object.keys(s.genreDescs || {}).length,
     (s.techItems || []).length,
@@ -113,6 +114,10 @@ export function wireSok() {
       if (e.key === "Enter") { e.preventDefault(); clearTimeout(avventer); renderSok(); }
     });
   }
+  // Slidene og quizene kan lande etter at læreren har begynt å skrive.
+  const landet = () => { if (document.getElementById("modal-sok")?.classList.contains("open")) renderSok(); };
+  onSlidesEndret(landet);
+  onQuizerEndret(landet);
   const treffEl = document.getElementById("sok-treff");
   if (treffEl) {
     treffEl.addEventListener("click", (e) => {
