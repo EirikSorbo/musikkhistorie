@@ -64,6 +64,12 @@ test("vinduene som bygges av byggVindu har den samme rammen", () => {
   }
 });
 
+// v7.71 (brukerønske 2026-12-26): «Fra timene» var 560 px.
+test("«Fra timene» har den samme rammen", () => {
+  assert.match(les("js/visning/fra-timene.js"), /<div class="modal modal-innhold modal-fra-timene"/);
+  assert.doesNotMatch(les("css/styles.css"), /\.modal\.modal-fra-timene \{/);
+});
+
 test("skjemaer, søket og små dialoger beholder sine bredder", () => {
   for (const [fil, ider] of Object.entries(BEHOLDER_BREDDEN)) {
     const src = les(fil);

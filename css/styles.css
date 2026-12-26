@@ -4782,7 +4782,6 @@ body.presentasjon .meta-merke { display: none; }
 .fra-timene-liste .sj-rad { padding: 6px 4px; }
 .ft-rad { display: flex; align-items: center; }
 .ft-rad .sj-rad { flex: 1; min-width: 0; min-height: 32px; margin-right: 0; }
-.modal.modal-fra-timene { max-width: 560px; }
 .ft-ingress { margin: 0 0 1rem; font-size: 0.9rem; color: var(--muted); }
 .modal-fra-timene a.sj-rad { text-decoration: none; }
 .ft-tom { margin: 0; font-size: 0.9rem; }

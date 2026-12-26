@@ -30,13 +30,15 @@ const MODAL_ID = "modal-fra-timene";
 function byggModal() {
   const wrap = document.createElement("div");
   wrap.innerHTML = `<div class="modal-backdrop" id="${MODAL_ID}">
-  <div class="modal modal-fra-timene" role="dialog" aria-labelledby="ft-tittel">
+  <div class="modal modal-innhold modal-fra-timene" role="dialog" aria-labelledby="ft-tittel">
     <div class="modal-head">
       <h2 id="ft-tittel">Fra timene</h2>
       <button class="modal-close btn ghost small">✕</button>
     </div>
-    <p class="ft-ingress">Her finner du presentasjonene fra timene.</p>
-    <div class="fra-timene-liste" id="ft-liste"></div>
+    <div class="vindu-kropp">
+      <p class="ft-ingress">Her finner du presentasjonene fra timene.</p>
+      <div class="fra-timene-liste" id="ft-liste"></div>
+    </div>
   </div>
 </div>`;
   const m = wrap.firstElementChild;
