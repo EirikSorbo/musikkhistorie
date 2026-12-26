@@ -471,5 +471,30 @@ service cloud.firestore {
       allow create, update: if isTeacher() && notatOk();
       allow delete: if isTeacher();
     }
+
+    // ---- Quizer (v7.65) ----
+    // Fasiten står i dokumentet, så bare læreren leser dem. En quiz læreren
+    // har åpnet (apen), kan hentes av studentene, én om gangen: å liste opp
+    // samlingen kan bare læreren. quizer/oversikt har ett kort innslag per
+    // quiz (tittel, sjanger, antall) og leses også bare av læreren.
+    match /quizer/{doc} {
+      function quizOk() {
+        return request.resource.data.keys().hasOnly(["tittel", "sted", "sjangernavn", "niva", "apen", "brukt", "laget", "oppdatert", "sporsmal"]) &&
+          request.resource.data.get("tittel", "") is string &&
+          request.resource.data.get("tittel", "").size() > 0 &&
+          strOk("tittel", 120) && strOk("sted", 120) && strOk("sjangernavn", 120) && strOk("niva", 60) &&
+          strOk("brukt", 40) && strOk("laget", 40) && strOk("oppdatert", 40) &&
+          request.resource.data.get("apen", false) is bool &&
+          request.resource.data.get("sporsmal", null) is list &&
+          request.resource.data.sporsmal.size() > 0 && listOk("sporsmal", 100);
+      }
+      function oversiktOk() {
+        return request.resource.data.keys().hasOnly(["quizer"]) && request.resource.data.quizer is map;
+      }
+      allow get: if isTeacher() || (doc != "oversikt" && resource.data.get("apen", false) == true);
+      allow list: if isTeacher();
+      allow create, update: if isTeacher() && (doc == "oversikt" ? oversiktOk() : quizOk());
+      allow delete: if isTeacher();
+    }
   }
 }

@@ -1,7 +1,7 @@
 // ============================================================================
 //  MINE LISTER — byggeklossene vinduene deler (v7.62, lå i mine-lister.js)
 // ----------------------------------------------------------------------------
-//  Vinduene i js/egne/ lages første gang de åpnes. Radene i «Sett og hørt»
+//  Vinduene i js/egne/ (og quizene, v7.65) lages første gang de åpnes. Radene i «Sett og hørt»
 //  flytter på seg mens et kort står åpent oppå. Derfor beholdes knappen på
 //  raden når lista tegnes på nytt, så fokuset finner tilbake til den.
 // ============================================================================
@@ -9,10 +9,10 @@
 import { setupModal, initModalHeaders } from "../ui/ui-modal.js";
 import { escapeHtml } from "../felles/util.js";
 
-export function byggVindu(id, tittel, kropp) {
+export function byggVindu(id, tittel, kropp, klasse = "modal-mine-lister") {
   const wrap = document.createElement("div");
   wrap.innerHTML = `<div class="modal-backdrop" id="${id}">
-  <div class="modal modal-mine-lister">
+  <div class="modal ${klasse}">
     <div class="modal-head">
       <h2 id="${id}-tittel">${tittel}</h2>
       <button class="modal-close btn ghost small">✕</button>

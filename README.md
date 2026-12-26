@@ -119,6 +119,14 @@ Ingen innlogging for studentene – de åpner bare lenken og bidrar.
   til lista (localStorage `pensum-oving`), og følger med i «Ta kopi». Øvingen
   har egen bryter (`oving`), så den kan slippes fri uten at punktene vises på
   kortene.
+- **Quizer** (v7.65, bare læreren): flisen «Quizer» samler alle quizene under
+  sjangrene. «Lag oppdrag» gir en ferdig tekst til en KI med reglene, formatet
+  og det pensumet sier; svaret limes inn i importen, som også tar flere filer på
+  en gang. Hvert spørsmål godkjennes for hånd, og en KI kan svare uten å se
+  fasiten, så avvik merkes. Filformatet er Razzias, med et tillegg
+  (`historieapp`) Razzia hopper over, så én quiz virker i alle formene. Lagres i
+  samlingen `quizer`, ett dokument per quiz og ett med oversikten. Koden ligger
+  i `js/quiz/` (modellen og lagringen) og `js/laerer/quiz-*.js` (vinduene).
 - **Sanntid**: alle ser endringer umiddelbart (Firebase Firestore).
 - **Lærermodus** (Google-innlogging): Skrivebord med arbeidsflyt-innboks og
   sjekk-fremdrift per innholdskategori, Oversikt over pensumets form og hull,

@@ -106,6 +106,9 @@ export function sjangerOpts() {
     onNotat: opts.onNotat,
     // «Velg sentrale» (v7.28): satt bare av teacher.js, som onNotat.
     onVelgSentrale: opts.onVelgSentrale,
+    // Quizene på sjangeren (v7.65): satt bare av teacher.js.
+    quizKnapp: opts.quizKnapp,
+    onQuizer: opts.onQuizer,
     onPropose: opts.onProposeEdit,
     hasPendingEdit: opts.hasPendingEdit,
     onMainGenreCheck: opts.onMainGenreCheck,

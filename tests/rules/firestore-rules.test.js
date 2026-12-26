@@ -625,6 +625,38 @@ test("notater: bare læreren leser og skriver, med to felt og tak", async () => 
   await assertFails(teacherDb().collection("notater").doc("artist:y").set({ ...notat, tekst: 42 }), "typevakt");
 });
 
+// v7.65: fasiten står i quizen. Bare læreren leser dem, men en quiz læreren har
+// åpnet, kan hentes av studentene, én om gangen.
+test("quizer: bare læreren leser og skriver, og en åpen quiz kan hentes av studentene", async () => {
+  const quiz = { tittel: "Swing 1", sted: "swing", sjangernavn: "Swing", niva: "", apen: false, brukt: "", laget: "2026-12-26", oppdatert: "2026-12-26",
+    sporsmal: [{ id: "s1", type: "single", question: "Hvem?", answers: ["a", "b"], solutions: [1], cooldown: 5, time: 20, note: "" }] };
+  const q = (db, id) => db.collection("quizer").doc(id);
+  await assertSucceeds(q(teacherDb(), "qlukket").set(quiz));
+  await assertSucceeds(q(teacherDb(), "qapen").set({ ...quiz, apen: true }));
+  await assertSucceeds(q(teacherDb(), "oversikt").set({ quizer: { qlukket: { tittel: "Swing 1", apen: true } } }, { merge: true }));
+  await assertSucceeds(teacherDb().collection("quizer").get());
+  await assertSucceeds(q(teacherDb(), "qfinnesikke").get());
+  for (const db of [anonDb(), unauthDb(), otherUserDb()]) {
+    await assertFails(q(db, "qlukket").get());
+    await assertSucceeds(q(db, "qapen").get());
+    await assertFails(q(db, "oversikt").get());
+    await assertFails(q(db, "qfinnesikke").get());
+    await assertFails(db.collection("quizer").get());
+    await assertFails(db.collection("quizer").where("apen", "==", true).get());
+    await assertFails(q(db, "qapen").update({ tittel: "Endret" }));
+    await assertFails(q(db, "qny").set(quiz));
+    await assertFails(q(db, "qapen").delete());
+  }
+  await assertFails(q(teacherDb(), "qx").set({ ...quiz, ekstra: 1 }), "ukjent felt");
+  await assertFails(q(teacherDb(), "qx").set({ ...quiz, tittel: "" }), "uten tittel");
+  await assertFails(q(teacherDb(), "qx").set({ ...quiz, sporsmal: [] }), "uten spørsmål");
+  await assertFails(q(teacherDb(), "qx").set({ ...quiz, sporsmal: { a: 1 } }), "typevakt");
+  await assertFails(q(teacherDb(), "qx").set({ ...quiz, sporsmal: Array(101).fill(quiz.sporsmal[0]) }), "for mange spørsmål");
+  await assertFails(q(teacherDb(), "qx").set({ ...quiz, apen: "ja" }), "typevakt på bryteren");
+  await assertFails(q(teacherDb(), "oversikt").set({ quizer: [], annet: 1 }), "oversikten har ett felt");
+  await assertSucceeds(q(teacherDb(), "qlukket").delete());
+});
+
 // Audit v5.93 funn 25: timeforslag-testen prøvde ikke liste-lesing, oppdatering
 // eller sletting for andre enn læreren, og hadde én typevakt. Fornavnene er
 // personopplysninger, så en regel som åpnet dem for alle innloggede, skulle

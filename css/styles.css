@@ -283,6 +283,7 @@
   --icon-l-sjangertre: var(--icon-mono, var(--violet-600));
   --icon-l-podkast: var(--icon-mono, var(--pink-600));
   --icon-l-slides: var(--icon-mono, var(--teal-600));
+  --icon-l-quizer: var(--icon-mono, var(--violet-600));
   --icon-l-handbok: var(--icon-mono, var(--cyan-600));
   --icon-l-konto: var(--icon-mono, var(--green-600));
   --icon-l-eksport: var(--icon-mono, var(--blue-700));
@@ -5188,6 +5189,92 @@ button.ml-apne:hover .ml-navn { color: var(--accent-2); }
   .sh-rad .ml-pil { order: 1; }
   .sh-rad .sh-maal { order: 2; flex: 1 1 40%; }
 }
+
+/* ----- Quizer (v7.65, js/laerer/teacher-quiz.js og vinduene oppå) ----- */
+.qz-topp { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px 16px; margin-bottom: 14px; }
+.qz-tall { margin: 0; font-size: 0.9rem; }
+.qz-styring { display: flex; flex-wrap: wrap; gap: 10px 14px; margin-bottom: 6px; }
+.qz-sok { flex: 1 1 220px; min-width: 0; padding: 8px 11px; font-size: 0.9rem; }
+.qz-styring .vis-velger { flex-wrap: wrap; }
+.qz [hidden], .modal-quiz [hidden], #qi-fot[hidden] { display: none; }
+.qz-gruppe { margin-top: 24px; }
+.qz-gruppe-hode { display: flex; align-items: center; gap: 8px; padding-bottom: 6px; border-bottom: 1px solid var(--line-strong); }
+.qz-gruppe-hode h3 { margin: 0; font-size: 1rem; }
+.qz-gruppe-hode .muted { font-size: 0.82rem; }
+.qz-gruppe-hode .dv-lenke { margin-left: auto; font-size: 0.82rem; }
+.qz ul { margin: 0; padding: 0; list-style: none; }
+.qz-sted { padding: 7px 0; border-bottom: 1px solid var(--line); scroll-margin: 80px; }
+.qz-sted.vist { background: var(--surface-accent); }
+.qz-sted-hode { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 28px; }
+.qz-sted-navn { font-size: 0.92rem; font-weight: 600; }
+.qz-sted.tom .qz-sted-navn { font-weight: 400; color: var(--muted); }
+.qz-sted-hode .dv-lenke { flex: none; font-size: 0.82rem; }
+.qz-quiz {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; width: 100%; min-height: 44px; padding: 6px 6px 6px 14px;
+  border: 0; background: none; font: inherit; font-size: 0.95rem; text-align: left; color: var(--text); cursor: pointer;
+}
+.qz-quiz:hover { background: var(--surface-2); }
+.qz-navn { flex: 1 1 12rem; min-width: 0; overflow-wrap: anywhere; }
+.qz-antall { flex: none; font-size: 0.82rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.qz-merke { display: inline-block; min-width: 7.4rem; padding: 2px 8px; border: 1px solid var(--line); border-radius: var(--radius-s); font-size: 0.78rem; text-align: center; color: var(--muted); font-variant-numeric: tabular-nums; }
+.qz-merke.klar { border-color: var(--success-mark); color: var(--text); font-weight: 600; }
+.qz-status .qz-merke { margin-right: 4px; }
+@media (max-width: 560px) { .qz-quiz .qz-navn { flex-basis: 100%; } .qz-quiz .ml-pil { margin-left: auto; } }
+
+.qz-info, .qz-status { margin: 0 0 10px; font-size: 0.9rem; }
+.qz-knapper { margin-bottom: 18px; }
+.qz-knapper .btn.danger { color: var(--danger-text); }
+.qz-liste { margin: 0; padding: 0; list-style: none; counter-reset: qz; border-top: 1px solid var(--line); }
+.qz-liste > li { position: relative; padding: 14px 0 14px 34px; border-bottom: 1px solid var(--line); counter-increment: qz; }
+.qz-liste > li::before { content: counter(qz); position: absolute; left: 0; top: 14px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.qz-spm { margin: 0 0 8px; font-weight: 600; overflow-wrap: anywhere; }
+.qz-ett .qz-spm { font-size: 1.2rem; line-height: 1.35; }
+.qz-svar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 14px; margin: 0; padding: 0; list-style: none; font-size: 0.93rem; }
+.qz-svar li { display: flex; align-items: center; gap: 7px; min-width: 0; padding-left: 23px; color: var(--muted); }
+.qz-svar li.riktig { padding-left: 0; color: var(--text); font-weight: 600; }
+.qz-svar span { min-width: 0; overflow-wrap: anywhere; }
+.qz-svar svg { flex: none; }
+.qz-tallsvar { margin: 0; font-size: 0.93rem; }
+.qz-note { margin: 8px 0 0; font-size: 0.9rem; line-height: 1.5; color: var(--text-body); }
+.qz-mer { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 8px 0 0; font-size: 0.82rem; color: var(--muted); }
+.qz-mer .dv-lenke { font-size: inherit; }
+.qz-funn { margin: 10px 0 0; padding: 8px 12px; border-left: 3px solid var(--warn); background: var(--warn-bg); color: var(--warn-text); font-size: 0.88rem; line-height: 1.5; }
+.qz-radknapper { display: flex; gap: 8px; margin-top: 10px; }
+.qz-radknapper .godkjent { border-color: var(--success-mark); color: var(--text); font-weight: 600; }
+.qz-ett { min-height: 220px; padding: 18px 0; }
+.qz-sjekkrad { align-items: center; padding-top: 14px; border-top: 1px solid var(--line); }
+.qz-luft { flex: 1; }
+.qz-felt { display: block; margin: 0 0 14px; font-size: 0.82rem; font-weight: 500; color: var(--muted); }
+.qz-felt > :is(input, textarea) { display: block; width: 100%; margin-top: 6px; font-size: 0.95rem; font-weight: 400; }
+.modal-quiz .form-grid, #modal-quiz-oppdrag .form-grid { margin-bottom: 14px; }
+.qz-svarfelt, .qz-typer { margin: 0 0 14px; padding: 0; border: 0; font-size: 0.82rem; font-weight: 500; color: var(--muted); }
+.qz-svarfelt legend, .qz-typer legend { padding: 0; margin-bottom: 6px; }
+.qz-svarfelt ul { margin: 0; padding: 0; list-style: none; }
+.qz-svarfelt li { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.qz-svarfelt input[type="text"] { flex: 1; min-width: 0; font-size: 0.95rem; }
+:is(.qz-svarfelt, .qz-typer, .qi-med) input[type="checkbox"] { width: 18px; height: 18px; margin: 0; flex: none; accent-color: var(--accent); }
+.qz-typer { display: flex; flex-wrap: wrap; gap: 8px 18px; }
+.qz-typer label { display: inline-flex; align-items: center; gap: 8px; color: var(--text); font-size: 0.9rem; font-weight: 400; }
+.qo-tekst { margin-top: 16px; }
+.qo-tekst summary { cursor: pointer; font-size: 0.88rem; color: var(--accent-2); }
+.qo-tekst textarea { width: 100%; margin-top: 8px; font-size: 0.82rem; line-height: 1.5; }
+
+.qi-slipp { align-self: center; font-size: 0.85rem; }
+#modal-quiz-import.qi-over .modal { outline: 2px dashed var(--accent); outline-offset: -8px; }
+.qi-rader { margin: 8px 0 0; padding: 0; list-style: none; border-top: 1px solid var(--line); }
+.qi-rad { padding: 14px 0; border-bottom: 1px solid var(--line); }
+.qi-hode { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; }
+.qi-hode .muted { font-size: 0.85rem; }
+.qi-med { display: inline-flex; align-items: center; gap: 10px; overflow-wrap: anywhere; }
+.qi-stoppet .qi-med b { color: var(--muted); }
+.qi-valg { display: flex; flex-wrap: wrap; gap: 8px 16px; margin: 10px 0 0 28px; font-size: 0.85rem; color: var(--muted); }
+.qi-valg label { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.qi-valg select { padding: 6px 9px; font-size: 0.88rem; max-width: 100%; }
+.qi-feil, .qi-advarsel { margin: 10px 0 0 28px; font-size: 0.87rem; line-height: 1.5; }
+.qi-feil { color: var(--danger-text); }
+.qi-advarsel { color: var(--text-body); }
+:is(.qi-feil, .qi-advarsel) ul { margin: 2px 0 0; padding-left: 18px; }
+@media (max-width: 560px) { .qz-svar { grid-template-columns: 1fr; } .qi-valg, .qi-feil, .qi-advarsel { margin-left: 0; } }
 
 /* Øv på lista (v7.64, js/egne/oving.js): ett kort om gangen. Høyden er fast nok
    til at knappene ikke flytter seg fra kort til kort. */

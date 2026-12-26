@@ -55,6 +55,10 @@ import { initPlanInnsamling, samleTikk } from "./visning/plan-innsamling.js";
 import { initNotater, redigerNotatForKort } from "./visning/pres-notater.js";
 import { startSlides } from "./visning/slides.js";
 import { openSlides } from "./laerer/teacher-slides.js";
+import { openQuizer, quizKnapp } from "./laerer/teacher-quiz.js";
+import { startQuizer } from "./quiz/quiz-lager.js";
+import { onQuizerEndret } from "./quiz/quiz-liste.js";
+import { refreshSjangerInfo } from "./sjangre/genealogy.js";
 import { initYtSpiller } from "./ui/yt-spiller.js";
 import { initUtskriftValg } from "./utskrift/utskrift-utvalg.js";
 import { settLaererside, initViktighetsMerke } from "./ui/viktighet.js";
@@ -206,6 +210,7 @@ function startAppInner() {
   document.getElementById("btn-t-inn-mangler")?.addEventListener("click", openMangler);
   // Slides (v7.06) har overtatt flisen til Innovasjonskort (de finnes andre steder, se onTechAdmin under).
   document.getElementById("btn-t-inn-slides")?.addEventListener("click", () => openSlides());
+  document.getElementById("btn-t-inn-quizer")?.addEventListener("click", () => openQuizer());
   document.getElementById("btn-t-inn-podkast")?.addEventListener("click", () => openPodkastAdmin());
   // Visning-vinduet bak presentasjonsikonet (v5.41): kjøreplanene og
   // editoren bor der nå, ikke i Oversikt.
@@ -233,6 +238,9 @@ function startAppInner() {
     onNotat: (hva, id, navn) => redigerNotatForKort(hva, id, navn),
     // «Velg sentrale» på sjangerkortet (v7.28): bare læreren velger.
     onVelgSentrale: (label, navn) => apneVelgSentrale(label, navn),
+    // «2 quizer» på sjangerkortet (v7.65). Åpner lista ved sjangeren.
+    quizKnapp,
+    onQuizer: (id) => openQuizer(id),
     onStoryEdit: (genre) => openStoryEditor(genre),
     onPageEdit: (pageId) => openPageEditor(pageId),
     // «Nytt plateselskap» i oversikten (v7.12): læreren styrer lista selv.
@@ -433,6 +441,10 @@ function startAppInner() {
   // Slidene (v7.06) ligger i de samme notatene (nøkkel slide:<id>). De leses av slides.js
   // med eget abonnement, så notat-linja over beholder sin form (testet i kildekoden).
   startSlides();
+  // Oversikten over quizene (v7.65): ett dokument, og bare når læreren er innlogget.
+  startQuizer();
+  // Et sjangerkort som sto åpent før oversikten var lest, får knappen nå.
+  onQuizerEndret(() => refreshSjangerInfo());
   subscribePendingEdits((edits) => {
     state.pendingEdits = gjestOkt ? edits.map(skjulStudentdata) : edits;
     renderPendingEditsList(); refreshDesk();

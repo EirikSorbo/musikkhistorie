@@ -136,6 +136,9 @@ const podcastsCol = collection(db, "podcasts");
 // Lærerens private notater til kortene (v6.50): egen samling, fordi
 // artistene og content kan leses av alle. Bare læreren leser og skriver.
 const notaterCol = collection(db, "notater");
+// Quizene (v7.65): egen samling, for content kan leses av alle, og da kunne
+// fasiten slås opp. Oversikten (quizer/oversikt) er det eneste som lyttes på.
+const quizerCol = collection(db, "quizer");
 // Navn fra timen (v5.82): lærerens hurtignotater fra visningen. Bare læreren
 // har lesetilgang (firestore.rules), så abonnementet settes opp kun på
 // lærersiden, etter innlogging.
@@ -507,6 +510,40 @@ export async function lagreNotat(nokkel, tekst) {
   const ren = String(tekst || "").trim();
   if (!ren) return deleteDoc(ref);
   return setDoc(ref, { tekst: ren.slice(0, 10000), oppdatert: new Date().toISOString() });
+}
+
+// ---- Quizer (v7.65, js/quiz/quiz-lager.js) ----
+
+const QUIZ_OVERSIKT = "oversikt";
+
+export function lyttQuizoversikt(callback, onError) {
+  return onSnapshot(doc(quizerCol, QUIZ_OVERSIKT), (s) => callback(s.exists() ? s.data() : null), onError);
+}
+
+export async function hentQuiz(id) {
+  const s = await getDoc(doc(quizerCol, id));
+  return s.exists() ? s.data() : null;
+}
+
+export async function hentQuizer() {
+  const s = await getDocs(quizerCol);
+  return s.docs.filter((d) => d.id !== QUIZ_OVERSIKT).map((d) => ({ id: d.id, data: d.data() }));
+}
+
+// Quizene og innslagene deres i oversikten i samme batch, så lista aldri viser
+// noe annet enn det som ligger der. post: null sletter quizen. Uten data
+// (bare innslaget) rettes oversikten.
+export async function skrivQuizer(endringer) {
+  for (let i = 0; i < endringer.length; i += 400) {
+    const batch = writeBatch(db), poster = {};
+    for (const { id, data, post } of endringer.slice(i, i + 400)) {
+      if (post === null) batch.delete(doc(quizerCol, id));
+      else if (data) batch.set(doc(quizerCol, id), data);
+      poster[id] = post === null ? deleteField() : post;
+    }
+    batch.set(doc(quizerCol, QUIZ_OVERSIKT), { quizer: poster }, { merge: true });
+    await batch.commit();
+  }
 }
 
 // ---- Navn fra timen (v5.82) ----

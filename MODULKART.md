@@ -5,7 +5,7 @@ Kartet lages av `tools/modulkart.js` og skal ikke redigeres for hånd: endre inn
 i fila og kjør `./bump.sh` (eller `node tools/modulkart.js`). Pre-push-kroken og GitHub
 stopper et kart som ikke stemmer med filene.
 
-152 filer i 12 mapper.
+161 filer i 13 mapper.
 
 | Mappe | Innhold | Filer |
 |---|---|---|
@@ -13,10 +13,11 @@ stopper et kart som ikke stemmer med filene.
 | `js/utforsk/` | Utforsk | 22 |
 | `js/sjangre/` | Sjangrene og slektstreet | 14 |
 | `js/visning/` | Visning | 21 |
-| `js/laerer/` | Lærersiden | 9 |
+| `js/laerer/` | Lærersiden | 14 |
 | `js/forslag/` | Endringsforslag | 3 |
 | `js/utskrift/` | Utskrift | 2 |
 | `js/egne/` | Mine lister | 16 |
+| `js/quiz/` | Quizene | 4 |
 | `js/ui/` | Byggeklosser for skjermen | 18 |
 | `js/data/` | Data | 17 |
 | `js/felles/` | Felles hjelpere | 18 |
@@ -134,12 +135,17 @@ Skrivebordet, artistene, innholdsredigeringen, sjangertre-editoren, gjennomgange
 
 | Fil | Hva den gjør |
 |---|---|
+| `quiz-bestilling.js` | QUIZ — vinduet «Lag oppdrag» (v7.65) |
+| `quiz-hjelp.js` | QUIZ — det vinduene på lærersiden deler (v7.65) |
+| `quiz-import.js` | QUIZ — importen (v7.65) |
+| `quiz-kort.js` | QUIZ — vinduet for én quiz: se, sjekke, rette og kontrollere (v7.65) |
 | `sjanger-sentrale-velger.js` | «VELG SENTRALE» PÅ SJANGERKORTET (v7.28, brukerønske 2026-11-10) |
 | `teacher-artists.js` | LÆRER — ARTISTER |
 | `teacher-content.js` | LÆRER — INNHOLDSREDIGERING |
 | `teacher-desk.js` | LÆRER — SKRIVEBORD (arbeidsflyt øverst på lærersiden) |
 | `teacher-genres.js` | LÆRER — SJANGERTRE-EDITOR |
 | `teacher-import.js` | LÆRER — IMPORT / EKSPORT / FLETTING |
+| `teacher-quiz.js` | QUIZER — lista på lærersiden (v7.65) |
 | `teacher-review.js` | LÆRER — ENDRINGSFORSLAG (review/diff) |
 | `teacher-slides.js` | SLIDES PÅ SKRIVEBORDET — lag, rediger og slett (v7.06) |
 | `teacher-state.js` | LÆRER — DELT KJERNE |
@@ -185,6 +191,17 @@ Studentenes egne lister over kort og lytteeksempler, og hva de har sett og hørt
 | `oving.js` | ØV PÅ LISTA — vinduet (v7.64) |
 | `sett-og-hort.js` | SETT OG HØRT — fanen i Mine lister, og «Hva mangler jeg?» (v7.62) |
 | `vindu.js` | MINE LISTER — byggeklossene vinduene deler (v7.62, lå i mine-lister.js) |
+
+## `js/quiz/` Quizene
+
+Filformatet og spørsmålene, oppdragene til KI-en, lista og lagringen. Vinduene på lærersiden ligger i js/laerer/.
+
+| Fil | Hva den gjør |
+|---|---|
+| `quiz-lager.js` | QUIZ-LAGERET — lesing og lagring av quizene (v7.65) |
+| `quiz-liste.js` | QUIZ-LISTA — oversikten som er lest, uten Firebase (v7.65) |
+| `quiz-modell.js` | QUIZ — formatet, kontrollen og eksporten (v7.65) |
+| `quiz-oppdrag.js` | QUIZ — oppdragene til KI-en (v7.65) |
 
 ## `js/ui/` Byggeklosser for skjermen
 

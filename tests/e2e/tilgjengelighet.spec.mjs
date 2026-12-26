@@ -20,6 +20,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { writeFileSync, mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 import { såFrø, rydd, skrivDok, INNHOLD, ARTISTER } from "./frø.mjs";
+import { leggQuiz, FIL } from "./quiz-frø.mjs";
 import { falskYouTube } from "./falsk-youtube.mjs";
 import { forbered, apne, loggInnSomLaerer } from "./hjelp.mjs";
 
@@ -296,6 +297,33 @@ test("lærerens skrivebord", async ({ page }, testInfo) => {
   await expect(page.locator("#desk-body")).not.toBeEmpty();
   await page.waitForTimeout(1500);
   await sjekk(page, testInfo, "laererens-skrivebord");
+});
+
+test("quizene: lista, oppdraget, importen, quizen, sjekken og skjemaet", async ({ page }, testInfo) => {
+  await forbered(page, { rolle: null });
+  await leggQuiz("qklar111", FIL, { sjekket: true });
+  await leggQuiz("qny11111", { ...FIL, subject: "En til" });
+  await loggInnSomLaerer(page);
+  await page.locator("#btn-t-inn-quizer").click();
+  await expect(page.locator("#modal-quizer .qz-quiz")).toHaveCount(2);
+  await sjekk(page, testInfo, "Quizene", { inkluder: "#modal-quizer" });
+  await page.locator('#modal-quizer [data-qz="oppdrag"]').click();
+  await expect(page.locator("#modal-quiz-oppdrag")).toHaveClass(/open/);
+  await sjekk(page, testInfo, "Oppdraget", { inkluder: "#modal-quiz-oppdrag" });
+  await page.locator("#qo-importer").click();
+  await page.locator("#qi-tekst").fill(JSON.stringify({ quizer: [FIL, { ...FIL, subject: "Uten fasit", questions: [{ ...FIL.questions[0], solutions: [] }] }] }));
+  await page.locator('[data-qi="les"]').click();
+  await expect(page.locator(".qi-rad")).toHaveCount(2);
+  await sjekk(page, testInfo, "Importen", { inkluder: "#modal-quiz-import" });
+  await page.locator("#modal-quiz-import .modal-close").first().click();
+  await page.locator("#modal-quiz-oppdrag .modal-close").first().click();
+  await page.locator('[data-qz-apne="qny11111"]').click();
+  await expect(page.locator(".qz-liste > li")).toHaveCount(3);
+  await sjekk(page, testInfo, "Quizen", { inkluder: "#modal-quiz" });
+  await page.locator('[data-qk="sjekk"]').click();
+  await sjekk(page, testInfo, "Sjekken", { inkluder: "#modal-quiz" });
+  await page.locator("[data-qk-rett]").click();
+  await sjekk(page, testInfo, "Skjemaet for spørsmålet", { inkluder: "#modal-quiz" });
 });
 
 test("kontrasten i alle dagsfargene", async ({ page }, testInfo) => {

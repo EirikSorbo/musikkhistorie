@@ -34,6 +34,11 @@ import { validateArtistsForImport, normalizeImportFile, CONTENT_KEYS, decadeDoc,
 import { melding, bekreft, sporTekst } from "../ui/ui-modal.js";
 import { sjekkerEndretAvImport, sjekkerUten } from "../data/sjekket-filter.js";
 import { erKopiNokkel } from "../visning/visningskopi-modell.js";
+import { tilKopi, finnSted } from "../quiz/quiz-modell.js";
+import { quizerLastet, quizerFeil, quizTre, finnQuizPost } from "../quiz/quiz-liste.js";
+import { hentAlle as hentAlleQuizer, lagre as lagreQuizer, feiltekst as quizFeiltekst } from "../quiz/quiz-lager.js";
+import { quizerFraKopi } from "./quiz-hjelp.js";
+import { erGjestemodus } from "../data/gjest.js";
 
 // Notatene uten sikkerhetskopiene av visningene (se exportData).
 const utenKopier = (notater) => Object.fromEntries(Object.entries(notater || {}).filter(([k]) => !erKopiNokkel(k)));
@@ -42,6 +47,9 @@ const utenKopier = (notater) => Object.fromEntries(Object.entries(notater || {})
 const EXPORT_FIELDS = ARTIST_EXPORT_FIELDS;
 const MERGE_LABELS = ARTIST_LABELS;
 const COMPARE_FIELDS = ARTIST_COMPARE_FIELDS;
+
+// Quizene til kopien. De leses ikke før de trengs, så kanEksportere() henter dem.
+let quizerTilKopi = [];
 
 const mergeState = { queue: [], newArtists: [], index: 0, ferdig: null };
 
@@ -244,6 +252,8 @@ function buildExportData() {
   // lagret eller forkastet (kontrollrunden 2026-10-29).
   const notater = utenKopier(state.notater);
   if (Object.keys(notater).length) out.notater = notater;
+  // Quizene (v7.65), i filformatet deres, med avhukingen og sjangeren.
+  if (quizerTilKopi.length) out.quizer = quizerTilKopi.map(tilKopi);
   return out;
 }
 
@@ -293,10 +303,18 @@ async function kanEksportere() {
     ["tiårene", state.decadesLoaded],
     ["podkastene", state.podcastsLoaded],
     ["avkryssingene", state.teacherChecksLoaded],
+    // En gjest får ikke lese dem, og er reglene ikke publisert, finnes det ingen.
+    ["quizene", quizerLastet() || !!quizerFeil() || erGjestemodus()],
   ].filter(([, lastet]) => !lastet).map(([navn]) => navn);
   if (mangler.length) {
     melding(`Dataene er ikke ferdig lastet (${mangler.join(", ")}). Vent noen sekunder og prøv igjen, ellers blir sikkerhetskopien ufullstendig. Står det en feilmelding øverst på siden, må siden lastes på nytt først.`);
     return false;
+  }
+  quizerTilKopi = [];
+  if (quizerLastet()) {
+    try { quizerTilKopi = await hentAlleQuizer(); } catch (err) {
+      if (!(await bekreft(quizFeiltekst(err), { tittel: "Quizene ble ikke lest", ja: "Fortsett uten quizene" }))) return false;
+    }
   }
   if (!state.artists.length || !state.content?.genealogy?.nodes?.length) {
     return bekreft("Den har ingen artister eller intet sjangertre. Det skjer typisk når nettleseren er uten nett og bare har en tom lokal kopi. Vil du fortsette likevel?", { tittel: "Sikkerhetskopien ser nesten tom ut", ja: "Fortsett likevel" });
@@ -326,7 +344,7 @@ function formatImportErrors(errors) {
 // Alle toppnøkler appen forstår. Ukjente nøkler (feilstavet, eller fra et nyere
 // format) ignoreres stille ved import — vi advarer i stedet, så delvise/skjeve
 // pakker oppdages.
-const KNOWN_IMPORT_KEYS = new Set(["formatVersion", "artists", "teacherChecks", "notater", ...CONTENT_KEYS]);
+const KNOWN_IMPORT_KEYS = new Set(["formatVersion", "artists", "teacherChecks", "notater", "quizer", ...CONTENT_KEYS]);
 
 // Sjangre (mainGenre) i importen som ikke finnes i slektstreet — samme
 // «single source of truth»-sjekk som redigeringsskjemaet. Advarsel, ikke feil.
@@ -376,6 +394,8 @@ function importParts(data) {
   if ((data.podcasts || []).length) parts.push(`${data.podcasts.length} podkastepisoder`);
   const notatAntall = Object.keys(utenKopier(data.notater)).length;
   if (notatAntall) parts.push(`${notatAntall} private notater (erstatter notatet til samme kort)`);
+  const quizAntall = quizerFraKopi(data.quizer).length;
+  if (quizAntall) parts.push(`${quizAntall} ${quizAntall === 1 ? "quiz" : "quizer"} (erstatter den samme quizen hvis du har den)`);
   if (Array.isArray(data.genealogy?.nodes) && data.genealogy.nodes.length) {
     parts.push(`sjangertreet (${data.genealogy.nodes.length} sjangre)`);
   }
@@ -544,7 +564,7 @@ export function flettSjekker(gjeldende, fraFil) {
   return ut;
 }
 
-async function importExtras({ pages, varmekart, referanser, podcasts, teacherChecks, genealogy, presentasjoner, notater }) {
+async function importExtras({ pages, varmekart, referanser, podcasts, teacherChecks, genealogy, presentasjoner, notater, quizer }) {
   const done = [];
   const failed = [];
 
@@ -688,6 +708,16 @@ async function importExtras({ pages, varmekart, referanser, podcasts, teacherChe
       }
       if (n) done.push(`${n} private notater`);
     } catch (e) { console.error("Notat-import feilet:", e); failed.push("de private notatene"); }
+  }
+
+  // Quizene (v7.65). En quiz med samme id erstattes, og stedet settes av treet.
+  const quizene = quizerFraKopi(quizer);
+  if (quizene.length) {
+    try {
+      const tre = quizTre();
+      await lagreQuizer(quizene.map((q) => ({ ...q, sted: finnSted(q, tre) || q.sted, apen: finnQuizPost(q.id)?.apen === true })));
+      done.push(`${quizene.length} ${quizene.length === 1 ? "quiz" : "quizer"}`);
+    } catch (e) { console.error("Quiz-import feilet:", e); failed.push("quizene"); }
   }
 
   // Lærerens sjekk-fremdrift (merges inn). NB: tech-sjekker refererer doc-ID-er

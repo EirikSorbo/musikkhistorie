@@ -41,6 +41,8 @@ const MAPPER = [
     "Utvalget til heftet og heftets oppbygning. Selve siden er js/utskrift.js."],
   ["egne", "Mine lister",
     "Studentenes egne lister over kort og lytteeksempler, og hva de har sett og hørt: modellene, lagringen i nettleseren, knappene på kortene og vinduet."],
+  ["quiz", "Quizene",
+    "Filformatet og spørsmålene, oppdragene til KI-en, lista og lagringen. Vinduene på lærersiden ligger i js/laerer/."],
   ["ui", "Byggeklosser for skjermen",
     "Artistkortene og listene, modalene og meldingsboksene, tidslinjene, teknologikortene, oversikten på lærersiden, skjemadelene og YouTube-spilleren."],
   ["data", "Data",

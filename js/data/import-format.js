@@ -186,7 +186,7 @@ export function normalizeImportFile(raw) {
     return { artists: raw, decades: {}, genreDescriptions: {}, tech: [] };
   }
   const harInnhold = raw && typeof raw === "object" &&
-    (Array.isArray(raw.artists) || CONTENT_KEYS.some((k) => raw[k]));
+    (Array.isArray(raw.artists) || raw.notater || Array.isArray(raw.quizer) || CONTENT_KEYS.some((k) => raw[k]));
   if (!harInnhold) return null;
 
   // Filer UTEN artister godtas også — rene innholdsfiler (sider, varmekart,
@@ -207,5 +207,9 @@ export function normalizeImportFile(raw) {
     genealogy: raw.genealogy || null,
     // Kjøreplanene (v5.44, audit v5.42 funn 5).
     presentasjoner: raw.presentasjoner || null,
+    // Lærerens egne: de private notatene (og slidene) og quizene. Notatene falt
+    // ut her fra v6.50 til v7.65, så de kom aldri inn igjen fra en kopi.
+    notater: raw.notater || null,
+    quizer: Array.isArray(raw.quizer) ? raw.quizer : [],
   };
 }

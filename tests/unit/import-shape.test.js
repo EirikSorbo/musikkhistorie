@@ -52,6 +52,9 @@ test("hver innholdsdel overlever normaliseringen", () => {
     podcasts: [{ title: "P" }],
     teacherChecks: { genres: ["Blues"] },
     genealogy: tre(),
+    presentasjoner: { planer: { a: {} } },
+    notater: { "artist:a": { tekst: "x" } },
+    quizer: [{ subject: "Q", questions: [] }],
   };
   const d = normalizeImportFile(raw);
   for (const nøkkel of Object.keys(raw)) {
