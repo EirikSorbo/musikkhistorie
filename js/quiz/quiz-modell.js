@@ -208,6 +208,8 @@ export const kanSkrives = (q) => q.type === "estimation"
   || (q.type === "single" && kanSkjules(q) && !erSantUsant(q) && ord(riktigeSvar(q)[0]) <= SKRIV_ORD);
 // Solo og duell viser bare medier som ligger på nett, og av videoer bare YouTube.
 export const kanSolo = (q) => !erLokalMedie(q.media) && (q.media?.type !== "video" || /youtu\.?be/i.test(q.media.url));
+// I duellen går tiden likt for begge, så lyd og video er ikke med.
+export const kanDuell = (q) => kanSolo(q) && (!q.media || q.media.type === "image");
 
 export function feilI(q) {
   const ut = [];

@@ -22,7 +22,8 @@ import { dirname } from "node:path";
 import { såFrø, rydd, skrivDok, byggTestpakke, INNHOLD, ARTISTER } from "./frø.mjs";
 import { leggQuiz, FIL } from "./quiz-frø.mjs";
 import { apenPost } from "../../js/quiz/quiz-modell.js";
-import { klargjorSpill, mobil } from "./spillrom.mjs";
+import { klargjorSpill, mobil, rtdb } from "./spillrom.mjs";
+import { duellSporsmal, nyDuell } from "../../js/quiz/duell-modell.js";
 import { falskYouTube } from "./falsk-youtube.mjs";
 import { forbered, apne, loggInnSomLaerer } from "./hjelp.mjs";
 
@@ -359,11 +360,38 @@ test("solo: lista, valget, spørsmålet, svaret og resultatet", async ({ page },
   await sjekk(page, testInfo, "Resultatet i solo", { inkluder: V });
 });
 
+test("duellen: navnet, koden, spørsmålet, fasiten og resultatet", async ({ browser }, testInfo) => {
+  await klargjorSpill();
+  const q = await leggQuiz("qapen111", FIL, { sjekket: true, apen: true });
+  const oppsett = { quiz: JSON.stringify(nyDuell({ id: q.id, tittel: q.tittel, sporsmal: duellSporsmal(q).slice(0, 1) })), tid: 10, laget: Date.now() };
+  await rtdb("duell/654321", { oppsett, spillere: { a: { n: "Kari", t: 1 } } });
+  const c = await browser.newContext({ viewport: { width: 375, height: 740 } }), page = await c.newPage(), page2 = await (await browser.newContext()).newPage();
+  await page.goto("/quiz.html?emulator=1&duell=654321");
+  await expect(page.locator("#du-bli")).toBeVisible();
+  await sjekk(page, testInfo, "Duellen: bli med");
+  await page2.addInitScript(() => { if (!sessionStorage.x) { sessionStorage.x = 1; localStorage.setItem("pensum-duell", '{"kode":"654321","hvem":"a","navn":"Kari"}'); } });
+  await page2.goto("/quiz.html?emulator=1");
+  await expect(page2.locator(".du-venter .qp-qr svg")).toBeVisible();
+  await sjekk(page2, testInfo, "Duellen: koden");
+  await page.locator("#du-navn").fill("Ola");
+  await page.locator("#du-bli .btn").click();
+  await page.locator("[data-du-svar]", { hasText: "Muddy" }).click({ timeout: 12_000 });
+  await sjekk(page, testInfo, "Duellen: svart");
+  await page2.locator("[data-du-svar]", { hasText: "Galt en" }).click();
+  await expect(page.locator(".so-dom")).toBeVisible();
+  await sjekk(page, testInfo, "Duellen: fasiten");
+  await page.locator('[data-du="klar"]').click();
+  await expect(page.locator("#du-resultat")).toBeVisible();
+  await sjekk(page, testInfo, "Duellen: resultatet");
+});
+
 test("quiz i timen: oppsettet, koden, spørsmålet, fasiten, resultatet og mobilen", async ({ page, browser }, testInfo) => {
   test.setTimeout(90_000);
   await klargjorSpill();
   await forbered(page, { rolle: null });
-  await leggQuiz("qspill11", { ...FIL, questions: [FIL.questions[0], FIL.questions[2]].map((q) => ({ ...q, cooldown: 3 })) }, { sjekket: true });
+  // Lang frist: målingene mellom spørsmålet og svaret tar tid på en travel maskin.
+  const lang = { ...FIL, questions: [FIL.questions[0], FIL.questions[2]].map((q) => ({ ...q, cooldown: 3 })) };
+  await leggQuiz("qspill11", { ...lang, questions: lang.questions.map((q) => ({ ...q, time: 120 })) }, { sjekket: true });
   await loggInnSomLaerer(page);
   await page.locator("#btn-t-inn-quizer").click();
   await page.locator('[data-qz-apne="qspill11"]').click();

@@ -17,7 +17,7 @@
 
 export const EMULATOR_PROSJEKT = "demo-pensum";
 export const EMULATOR_FIRESTORE = { host: "127.0.0.1", port: 8080 };
-// Realtime Database (v7.66), bare for quizen i timen (js/quiz/spill-lager.js).
+// Realtime Database (v7.66), bare for quizen i timen og duellen (js/quiz/spill-lager.js).
 export const EMULATOR_DATABASE = { host: "127.0.0.1", port: 9000 };
 export const EMULATOR_AUTH = "http://127.0.0.1:9099";
 const NOKKEL = "pensum-emulator";

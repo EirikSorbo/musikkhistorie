@@ -310,6 +310,7 @@ const SYNLIGHET_RADER = [
   { id: "egneLister", navn: "Mine lister (studentenes egne lister og notater, og hva de har sett og hørt. Lagret i nettleseren deres)", student: ["egneLister"] },
   { id: "oving", navn: "Øving i Mine lister (oppsummeringspunktene som øvingskort, også når de er skjult på kortene. Virker bare når Mine lister er på)", student: ["oving"] },
   { id: "quiz", navn: "Quiz (studentene tar quizene alene. Hver quiz åpnes for seg i «Quizer». Fasiten i en åpen quiz kan finnes av den som vet hvordan)", student: ["quiz"] },
+  { id: "duell", navn: "Duell (to studenter mot hverandre i en åpen quiz, på hver sin mobil. «Quiz» må også være på)", student: ["duell"] },
   { id: "omHistorie", navn: "Om historie", hub: ["sb-om-historie"] },
   { id: "rotter", navn: "Røtter", hub: ["sb-rotter"] },
   { id: "himmel", navn: "Sjangerhimmelen", hub: ["sb-himmel"] },

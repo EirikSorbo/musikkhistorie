@@ -77,6 +77,9 @@ export const SKJUL_I_STUDENTVISNING = {
   // tar alene. Ikonet i toppmenyen (html.skjul-quiz), knappen på sjangerkortet,
   // treffene i søket og stoppene i delte timer. Skjult til læreren slår det på.
   quiz:                 true,
+  // «Duell» (v7.69, js/quiz/duell.js): to studenter mot hverandre i en åpen quiz.
+  // Knappen i quizvinduet. Krever Realtime Database, så den har egen bryter.
+  duell:                true,
   // «Bare sjekket innhold» (v6.89): true = det usjekkede er skjult.
   usjekket:             false,
 };

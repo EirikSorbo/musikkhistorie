@@ -33,6 +33,7 @@ import { ventPaaKontakt, onKontakt, serverNaa, lytt, les, skriv, skrivFlere, sle
 import { hent, lagre, feiltekst } from "./quiz-lager.js";
 import { PAGAR, quizPagar } from "./quiz-liste.js";
 import { svarmerke } from "./svarmerke.js";
+import { qrSvg } from "./qr.js";
 import { byggVindu, erApen } from "../egne/vindu.js";
 import { apnePost, slaaOpp } from "../egne/oppslag.js";
 import { modalOpen, modalClose, topOpenModal, askChoice, melding } from "../ui/ui-modal.js";
@@ -40,7 +41,6 @@ import { ICONS } from "../ui/ui-helpers.js";
 import { ytMaal } from "../visning/presentasjon-modell.js";
 import { apneYtSpiller } from "../ui/yt-spiller.js";
 import { escapeHtml } from "../felles/util.js";
-import { VERSION } from "../version.js";
 
 const ID = "modal-quiz-spill";
 const GAMMELT = 12 * 60 * 60 * 1000;
@@ -284,20 +284,7 @@ async function rydd() {
 function ledigKode(iBruk) { let k; do k = nyKode(); while (iBruk.has(k)); return k; }
 
 let qrHtml = "";
-async function lagQr() {
-  if (!window.qrcode) {
-    await new Promise((ferdig, feil) => {
-      const s = document.createElement("script");
-      s.src = `js/vendor/qrcode.js?v=${VERSION}`;
-      s.onload = ferdig; s.onerror = feil;
-      document.head.appendChild(s);
-    });
-  }
-  const qr = window.qrcode(0, "M");
-  qr.addData(new URL(`quiz.html?kode=${spill.kode}`, location.href).href);
-  qr.make();
-  qrHtml = qr.createSvgTag({ cellSize: 4, margin: 0, scalable: true });
-}
+const lagQr = async () => { qrHtml = await qrSvg(`quiz.html?kode=${spill.kode}`); };
 
 async function start() {
   const f = new FormData(document.getElementById("qp-oppsett")), mobil = f.get("form") === "mobil";

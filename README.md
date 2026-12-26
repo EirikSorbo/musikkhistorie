@@ -143,6 +143,12 @@ Ingen innlogging for studentene – de åpner bare lenken og bidrar.
   Resultatene ligger bare i nettleseren og følger med i kopien i Mine lister.
   Lista er `content/apneQuizer`, som følger samlepakken. Skjult for studentene
   til «Quiz» slås på i «Synlig for studentene».
+- **Duell** (v7.69, `js/quiz/duell.js` og `duell-modell.js`): to studenter tar en
+  åpen quiz mot hverandre, hver på sin mobil. Den ene starter fra quizen og viser
+  en kode og en QR-kode, den andre skanner. Et riktig svar gir 1000 poeng med en
+  gang og 500 i siste liten, og ved tallsvar får den nærmeste 800. Begge mobilene
+  regner ut stillingen selv av det som ligger i Realtime Database, så duellen
+  tåler at den ene mister nettet. Egen bryter, skjult fra start.
 - **Sanntid**: alle ser endringer umiddelbart (Firebase Firestore).
 - **Lærermodus** (Google-innlogging): Skrivebord med arbeidsflyt-innboks og
   sjekk-fremdrift per innholdskategori, Oversikt over pensumets form og hull,
@@ -163,7 +169,7 @@ student.html          Studentside: foreslå artist
 teacher.html          Lærerside (Google-innlogging): Skrivebord, Oversikt, admin
 tre.html              Slektstre-siden (bundlede bånd)
 utskrift.html         Utskrift: studentens eget hefte av valgte kort (PDF via nettleseren)
-quiz.html             Mobilen i quizen i timen: kode og kallenavn, uten klassekode og pensum
+quiz.html             Mobilen i quizen i timen og i duellen: kode og kallenavn, uten klassekode og pensum
 css/styles.css        Styling; HELE utseendet styres av variablene i :root øverst (se «Design»)
 css/utskrift.css      Heftet på skjerm og papir (@page, sidebrytinger)
 js/                   Modulene, i mapper etter område (alle filene: MODULKART.md)
@@ -184,7 +190,7 @@ tests/                Enhetstester (node --test), regeltester og nettlesertester
 tools/                check-imports, find-stale-refs, importkart, modulkart,
                       check-versjon, seed-genealogy, build-genealogy-doc, dump-genre-fixture
 firestore.rules       Sikkerhetsregler for databasen
-database.rules.json   Regler for Realtime Database (bare quizen i timen)
+database.rules.json   Regler for Realtime Database (quizen i timen og duellen)
 bump.sh               Setter ?v=…, importkartet og modulkartet fra js/version.js
 ```
 

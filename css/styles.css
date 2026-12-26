@@ -5421,6 +5421,39 @@ body.presentasjon .qp-styring { padding-right: 520px; }
 #qm-glid { width: 100%; height: 34px; margin: 0; accent-color: var(--accent); }
 .qm-ender { display: flex; justify-content: space-between; margin: 0 0 18px; font-size: 0.88rem; color: var(--muted); }
 
+/* Duellen (v7.69, js/quiz/duell.js), på den samme siden */
+.qm-bli > p:not(.qm-feil, .muted) { margin: 0; line-height: 1.5; }
+.du-valg { display: flex; gap: 14px; }
+.du-valg label { flex: 1; min-width: 0; }
+.du-valg select { display: block; width: 100%; min-height: 50px; margin-top: 6px; font-size: 1.05rem; }
+.du-tavle { display: grid; grid-template-columns: 1fr 1fr; margin: 0 0 14px; }
+.du-tavle div { min-width: 0; padding: 0 0 8px; border-bottom: 1px solid var(--line-strong); }
+.du-tavle div + div { text-align: right; }
+.du-tavle dt { font-size: 0.92rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.du-tavle dd { margin: 0; font-family: var(--font-display); font-size: 1.7rem; line-height: 1.15; font-weight: 700; font-variant-numeric: tabular-nums; }
+.du-tavle .meg { border-bottom: 3px solid var(--accent); }
+.du-tavle .meg dt { color: var(--text); font-weight: 600; }
+.qm-topp { align-items: center; gap: 12px; }
+.qm-topp button { min-height: 32px; padding: 0 2px; border: 0; background: none; font: inherit; color: var(--muted); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.du-sikker { color: var(--text); }
+.du-sikker button { min-width: 40px; color: var(--text); font-weight: 600; }
+.du-venter .qp-qr svg { width: min(58vw, 34vh, 250px); }
+.du-kode { font-family: var(--font-display); font-size: 2.9rem; line-height: 1; font-weight: 800; font-variant-numeric: tabular-nums; }
+.du-knapper { display: flex; gap: 10px; }
+.du-knapper .btn { min-height: 44px; }
+#quiz #du-spm:focus, #quiz #du-resultat:focus { outline: none; }
+#quiz .qm-svar button:disabled { cursor: default; opacity: 0.6; }
+#quiz .qm-svar button[aria-pressed="true"]:disabled { opacity: 1; color: var(--text); }
+#quiz .qp-svar.fasit { gap: 10px; font-size: 1.08rem; }
+#quiz .qp-svar.fasit li { min-height: 60px; padding: 6px 12px 6px 8px; gap: 12px; box-sizing: border-box; }
+#quiz .qp-merke { font-size: 1.08rem; }
+#quiz .qp-svar .feil.mitt { border-color: var(--danger-text); color: var(--text); }
+.du-merke { flex: none; max-width: 6.5em; padding: 2px 8px; border: 1px solid currentColor; font-size: 0.82rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#quiz .ov-knapper p { margin: 0; align-self: center; }
+.du-slutt > h1 { margin: 6px 0 18px; }
+.du-slutt > h2 { margin: 26px 0 0; font-size: 1.1rem; }
+.du-slutt .so-gjennom { margin-top: 10px; }
+
 /* ----- Solo (v7.68, js/quiz/solo.js). Svarene ser ut som på mobilen og lerretet. ----- */
 body.presentasjon:not(.pres-gjennomgang) .gx-solo-btn { display: none; }
 #so-kropp { max-width: 44rem; }
@@ -5435,7 +5468,7 @@ body.presentasjon #so-kropp { padding-bottom: 90px; }
 .so-navn small { display: block; margin-top: 2px; font-size: 0.84rem; font-weight: 400; color: var(--muted); }
 .so-status { flex: none; font-size: 0.84rem; color: var(--muted); font-variant-numeric: tabular-nums; }
 .so-kode { margin: 22px 0 0; font-size: 0.9rem; }
-.so-kode a { color: var(--accent-2); }
+.so-kode a, .du-slutt .so-gjennom a { color: var(--accent-2); }
 /* En quiz kan ikke skrives ut eller legges i en liste. */
 #modal-solo .modal-head :is(.utskrift-ta-med, .liste-knapp) { display: none !important; }
 @media (max-width: 600px) { .so-spill .qz-luft { display: none; } }

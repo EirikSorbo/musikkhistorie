@@ -10,13 +10,16 @@
 //
 //  Læreren kan prøve en quiz før den åpnes («Prøv selv»). Da er alle
 //  spørsmålene med, og ingenting lagres. Rettingen: solo-modell.js.
+//
+//  «Duell» (v7.69, egen bryter) legger quizen i sessionStorage og går til
+//  quiz.html, der duell.js tar over.
 // ============================================================================
 
 import {
   MAATER, KLOKKER, nyRunde, nr, ferdig, poeng, sporsmalNaa, maateFor, harKlokke, svarPaa, settDom, videre,
 } from "./solo-modell.js";
 import { soloFor, sisteResultat, settSolo, medResultat } from "./solo-resultat.js";
-import { fraDok, soloSporsmal, riktigeSvar, grupper, stedNavn, NIVAANAVN } from "./quiz-modell.js";
+import { fraDok, soloSporsmal, kanDuell, riktigeSvar, grupper, stedNavn, NIVAANAVN } from "./quiz-modell.js";
 import { apneQuizer, finnApen } from "./apne-quizer.js";
 import { quizTre } from "./quiz-liste.js";
 import { medieAdresse } from "./quiz-medier.js";
@@ -29,6 +32,7 @@ import { modalOpen, modalClose, topOpenModal, bekreft } from "../ui/ui-modal.js"
 import { ICONS } from "../ui/ui-helpers.js";
 import { ytMaal } from "../visning/presentasjon-modell.js";
 import { apneYtSpiller } from "../ui/yt-spiller.js";
+import { SKJUL_I_STUDENTVISNING } from "../felles/feature-flags.js";
 import { escapeHtml, safeUrl } from "../felles/util.js";
 
 const ID = "modal-solo";
@@ -73,7 +77,7 @@ function listeHtml() {
   return `${viste.length ? g.map((x) => `<section class="so-gruppe"><h3>${escapeHtml(x.navn)}</h3><ul>${x.rader.map((r) => r.quizer.map((p) => radHtml(p, r.navn === x.navn ? "" : r.navn)).join("")).join("")}</ul></section>`).join("")
     : `<p class="muted">Ingen quizer er åpne ennå. Læreren åpner dem etter hvert.</p>`}
     ${sted && viste.length < alle.length ? `<p><button type="button" class="btn small ghost" data-so="alle">Vis alle quizene</button></p>` : ""}
-    <p class="so-kode muted">Har du fått en kode i timen? <a href="quiz.html">Skriv den inn her</a></p>`;
+    <p class="so-kode muted">Har du fått en kode til en quiz eller en duell? <a href="quiz.html">Skriv den inn her</a></p>`;
 }
 
 // ----------------------------------------------------------------------------
@@ -96,8 +100,30 @@ function klarHtml() {
     <p class="qm-feil" role="alert">${escapeHtml(feil)}</p>
     <div class="ov-knapper"><button type="submit" class="btn primary"${henter ? " disabled" : ""}>${henter ? "Henter quizen …" : paagaar ? `Fortsett på nr. ${nr(r) + 1}` : "Start"}</button>
       ${paagaar ? `<button type="button" class="btn ghost" data-so="om">Begynn på nytt</button>` : ""}
+      ${duellKnapp()}
       ${prove ? "" : `<button type="button" class="btn ghost" data-so="alle">Alle quizer</button>`}</div>
   </form>`;
+}
+
+const duellKnapp = () => (prove || SKJUL_I_STUDENTVISNING.duell || document.body.classList.contains("pres-gjennomgang") ? "" : `<button type="button" class="btn" data-so="duell"${henter ? " disabled" : ""}>Duell</button>`);
+
+async function tilDuell() {
+  const id = post.id;
+  henter = true; feil = "";
+  vis("klar");
+  try {
+    const q = await hentSporsmal(), s = q ? soloSporsmal(q).filter(kanDuell) : [];
+    if (post?.id !== id || !erApen(ID)) return;
+    if (s.length) {
+      sessionStorage.setItem("pensum-duell-ny", JSON.stringify({ id, tittel: q.tittel, sporsmal: s }));
+      return window.location.assign("quiz.html?duell=ny");
+    }
+    feil = q ? "Ingen av spørsmålene i denne quizen kan brukes i duell." : "Quizen er ikke åpen lenger.";
+  } catch (e) {
+    console.warn("Duellen startet ikke:", e?.message || e);
+    feil = "Quizen lot seg ikke hente. Sjekk nettet og prøv igjen.";
+  } finally { henter = false; }
+  tegn({ fokus: '[data-so="duell"]' });
 }
 
 async function hentSporsmal() {
@@ -203,7 +229,7 @@ function sluttHtml() {
   return `<div class="so-slutt">
     <h3 id="so-resultat" tabindex="-1">${p} av ${av} riktige</h3>
     ${for_.length ? `<p class="muted">Tidligere: ${for_.map((r) => `${r.p} av ${r.av}`).join(", ")}</p>` : ""}
-    <div class="ov-knapper"><button type="button" class="btn primary" data-so="om">Ta den på nytt</button>${prove ? `<button type="button" class="btn ghost" data-so="lukk">Ferdig</button>` : `<button type="button" class="btn ghost" data-so="alle">Alle quizer</button>`}</div>
+    <div class="ov-knapper"><button type="button" class="btn primary" data-so="om">Ta den på nytt</button>${duellKnapp()}${prove ? `<button type="button" class="btn ghost" data-so="lukk">Ferdig</button>` : `<button type="button" class="btn ghost" data-so="alle">Alle quizer</button>`}</div>
     <ol class="so-gjennom">${runde.svar.map((s, i) => {
       const q = runde.sporsmal[i];
       return `<li class="${s.ok ? "rett" : "feil"}">${s.ok ? ICONS.check : ICONS.reject}<div><p class="so-gspm"><span class="sr-only">${s.ok ? "Riktig: " : "Feil: "}</span>${escapeHtml(q.question)}</p><p><b>${escapeHtml(riktigeSvar(q).join(", "))}</b></p>
@@ -264,6 +290,7 @@ const HANDLINGER = {
   },
   pause() { runde = null; vis("klar", '[type="submit"]'); },
   lukk() { modalClose(el(ID)); },
+  duell: tilDuell,
   vis() { gi({}); },
   lever() { gi({ valg: merket }); },
   hadde() { runde = settDom(runde, true); gaVidere(); },

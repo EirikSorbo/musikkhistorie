@@ -5,7 +5,7 @@ Kartet lages av `tools/modulkart.js` og skal ikke redigeres for hånd: endre inn
 i fila og kjør `./bump.sh` (eller `node tools/modulkart.js`). Pre-push-kroken og GitHub
 stopper et kart som ikke stemmer med filene.
 
-175 filer i 13 mapper.
+179 filer i 13 mapper.
 
 | Mappe | Innhold | Filer |
 |---|---|---|
@@ -17,7 +17,7 @@ stopper et kart som ikke stemmer med filene.
 | `js/forslag/` | Endringsforslag | 3 |
 | `js/utskrift/` | Utskrift | 2 |
 | `js/egne/` | Mine lister | 16 |
-| `js/quiz/` | Quizene | 16 |
+| `js/quiz/` | Quizene | 20 |
 | `js/ui/` | Byggeklosser for skjermen | 18 |
 | `js/data/` | Data | 17 |
 | `js/felles/` | Felles hjelpere | 18 |
@@ -201,6 +201,10 @@ Filformatet og spørsmålene, oppdragene til KI-en, lista og lagringen. Vinduene
 | Fil | Hva den gjør |
 |---|---|
 | `apne-quizer.js` | ÅPNE QUIZER — lista over quizene studentene kan ta selv (v7.68) |
+| `duell-modell.js` | DUELL — reglene: rommet, fasene og poengene (v7.69) |
+| `duell.js` | DUELL — to mobiler mot hverandre på quiz.html (v7.69) |
+| `mobil.js` | FELLES FOR MOBILSIDENE — quizen i timen og duellen (v7.69) |
+| `qr.js` | QR-KODEN til en quiz eller en duell (v7.69) |
 | `quiz-inngang.js` | QUIZ — inngangene for studentene (v7.68) |
 | `quiz-lager.js` | QUIZ-LAGERET — lesing og lagring av quizene (v7.65) |
 | `quiz-liste.js` | QUIZ-LISTA — oversikten som er lest, uten Firebase (v7.65) |

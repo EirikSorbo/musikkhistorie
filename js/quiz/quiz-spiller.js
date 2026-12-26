@@ -9,15 +9,17 @@
 //  studenten svarer, sendes med serverens klokke. Mister mobilen nettet eller
 //  lastes siden på nytt, er studenten med igjen: koden og den tilfeldige id-en
 //  ligger i nettleseren til spillet er over.
+//
+//  Er koden til en duell (v7.69), tar duell.js over siden.
 // ============================================================================
 
 import { rensKode, erKode, visKode, rensNavn, NAVN_MAKS, pakkSvar } from "./spill-modell.js";
 import { svarmerke } from "./svarmerke.js";
 import { ventPaaKontakt, onKontakt, serverNaa, lytt, les, skriv, kobleFra, TID } from "./spill-lager.js";
+import { lesLokalt, lesObjekt, husk, NAVN, holdSkjermen, slippSkjermen, midtpaa, tallfeltHtml, tallISkjema, tallHendelse } from "./mobil.js";
 import { escapeHtml, safeUrl } from "../felles/util.js";
 
 const LAGRET = "pensum-quiz-spiller";
-const NAVN = "pensum-quiz-navn";
 const el = document.getElementById("quiz");
 
 let meg = null;          // { kode, id, navn }
@@ -29,9 +31,8 @@ let sist = "";           // skjermbildet som står nå
 let avmeld = [];
 let kontakt = true;
 let venter = false;
+let duellen = null;      // duell.js når den har tatt over siden
 
-const lesLokalt = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
-const husk = (k, x) => { try { if (x === null) localStorage.removeItem(k); else localStorage.setItem(k, x); } catch { /* lagringen er sperret */ } };
 const nyId = () => [...crypto.getRandomValues(new Uint8Array(15))].map((b) => b.toString(36).padStart(2, "0")).join("").slice(0, 28);
 const sti = (del) => `spill/${meg.kode}/${del}`;
 
@@ -67,6 +68,7 @@ async function bliMed() {
   try {
     if (!(await ventPaaKontakt(10000))) return visStart("Får ikke kontakt med quizen. Nettet her kan sperre for den, eller så er det for mange som spiller samtidig. Prøv mobilnettet.", kode);
     const rom = await les(`spill/${kode}/visning`);
+    if (!rom && (await les(`duell/${kode}/oppsett/laget`))) return void (await startDuell((m) => m.bliMedPaa(kode, navn)));
     if (!rom) return visStart("Fant ingen quiz med den koden.", kode);
     if (rom.fase === "slutt") return visStart("Den quizen er over.", kode);
     if (rom.stengt) return visStart("Quizen er stengt for flere.", kode);
@@ -137,12 +139,7 @@ const SKJERMER = {
   svar() {
     const hode = `${topp()}<h1 class="qm-spm">${escapeHtml(v.q)}</h1>${bilde()}${irommet()}${klokke()}`;
     if (v.type === "estimation") {
-      const start = valgt[0] ?? Number((v.min + Math.round((v.max - v.min) / 2 / v.steg) * v.steg).toFixed(6));
-      return `${hode}<div class="qm-tall"><label for="qm-tall">${v.enhet ? `Svaret i ${escapeHtml(v.enhet)}` : "Svaret ditt"}</label>
-        <div class="qm-tallrad"><button type="button" class="btn" data-qm-steg="-1" aria-label="Mindre">−</button><input id="qm-tall" type="number" inputmode="decimal" min="${v.min}" max="${v.max}" step="${v.steg}" value="${start}"><button type="button" class="btn" data-qm-steg="1" aria-label="Mer">+</button></div>
-        <input id="qm-glid" type="range" min="${v.min}" max="${v.max}" step="${v.steg}" value="${start}" aria-label="Dra for å velge">
-        <p class="qm-ender"><span>${v.min}</span><span>${v.max}</span></p>
-        <button type="button" class="btn primary" data-qm="send">Send svaret</button></div>`;
+      return `${hode}${tallfeltHtml(v, valgt[0] ?? midtpaa(v))}`;
     }
     const flere = v.type === "multi";
     return `${hode}<div class="qm-svar">${svarene().map((a, i) => `<button type="button" data-qm-svar="${i}"${flere ? ` aria-pressed="${valgt.includes(i)}"` : ""}>${svarmerke(i)}<span>${escapeHtml(a)}</span></button>`).join("")}</div>
@@ -210,20 +207,17 @@ async function send(svar) {
   if (sendt === mitt) tegn();
 }
 
-const tallet = (x) => { const n = Math.min(v.max, Math.max(v.min, Number(String(x).replace(",", ".")))); return Number.isFinite(n) ? n : null; };
-function settTall(x, fra = null) {
-  const n = tallet(x);
-  if (n === null) return;
-  valgt = [n];
-  for (const id of ["qm-tall", "qm-glid"]) if (id !== fra) document.getElementById(id).value = n;
-}
-
-el.addEventListener("submit", (e) => { e.preventDefault(); void bliMed(); });
+el.addEventListener("submit", (e) => { e.preventDefault(); if (!duellen) void bliMed(); });
 el.addEventListener("click", (e) => {
   const b = e.target.closest("button");
   if (!b || !v) return;
-  if (b.dataset.qmSteg) return settTall(Number((Number(document.getElementById("qm-tall").value) + Number(b.dataset.qmSteg) * v.steg).toFixed(6)));
-  if (b.dataset.qm === "send") return void send(v.type === "estimation" ? [tallet(document.getElementById("qm-tall").value)].filter((x) => x !== null) : [...valgt].sort());
+  if (v.type === "estimation") {
+    if (b.dataset.qm === "send") return void send([tallISkjema(v)].filter((x) => x !== null));
+    const n = tallHendelse(e, v);
+    if (n !== null) valgt = [n];
+    return;
+  }
+  if (b.dataset.qm === "send") return void send([...valgt].sort());
   if (b.dataset.qmSvar === undefined) return;
   const i = Number(b.dataset.qmSvar);
   if (v.type !== "multi") return void send([i]);
@@ -232,25 +226,24 @@ el.addEventListener("click", (e) => {
   el.querySelector('[data-qm="send"]').disabled = !valgt.length;
 });
 el.addEventListener("input", (e) => {
-  if (e.target.id === "qm-glid") settTall(e.target.value, "qm-glid");
-  if (e.target.id === "qm-tall" && e.target.value !== "") { const n = Number(e.target.value); if (n >= v.min && n <= v.max) settTall(n, "qm-tall"); }
+  const n = v ? tallHendelse(e, v) : null;
+  if (n !== null) valgt = [n];
   if (e.target.id === "qm-kode") { const k = rensKode(e.target.value); if (k.length === 6) e.target.value = visKode(k); }
 });
-
-// Skjermen skal ikke slukke mens spillet går.
-let laas = null;
-async function holdSkjermen() { try { laas = await navigator.wakeLock?.request("screen"); } catch { /* støttes ikke */ } }
-function slippSkjermen() { laas?.release?.().catch(() => {}); laas = null; }
-document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && meg && v?.fase !== "slutt") void holdSkjermen(); });
 
 setInterval(() => { if (v?.fase === "spm") tegn(); }, 200);
 window.__pensumReady = true;   // js/load-guard.js
 
+// Duellen har sin egen modul, som hentes bare når den trengs.
+async function startDuell(f) {
+  try { duellen = await import("./duell.js"); } catch { return visStart("Duellen lot seg ikke åpne. Sjekk nettet og prøv igjen."); }
+  await f(duellen);
+}
+
 // Lastet på nytt midt i spillet: rett inn igjen. En ny kode i adressen går foran.
 async function start() {
-  let gammel = null;
-  try { gammel = JSON.parse(lesLokalt(LAGRET)); } catch { /* ugyldig */ }
-  const kode = rensKode(new URLSearchParams(location.search).get("kode"));
+  const gammel = lesObjekt(LAGRET), sok = new URLSearchParams(location.search), kode = rensKode(sok.get("kode"));
+  if (sok.has("duell") || (!kode && !gammel?.id && lesLokalt("pensum-duell"))) return void startDuell((m) => m.start());
   if (!gammel?.id || (kode && kode !== gammel.kode)) return visStart();
   el.innerHTML = `<div class="qm-midt"><p>Kobler til igjen …</p></div>`;
   if (!(await ventPaaKontakt(10000))) return visStart("Får ikke kontakt med quizen. Prøv igjen, eller bytt til mobilnettet.", gammel.kode);
